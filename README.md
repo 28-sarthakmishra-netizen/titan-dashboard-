@@ -42,7 +42,7 @@ Or double-click `run_dashboard.bat` (Windows) / `run_dashboard.command` (Mac).
 | `data/titan_financials.csv` | P&L, balance sheet, cash flow, FY17–FY26 (₹ crore) |
 | `data/titan_segments.csv` | Segment revenue and profit |
 | `data/titan_shareholding.csv` | Shareholding pattern |
-| `data/source_register.csv` | Where every number came from (shown on page 8) |
+| `data/source_register.csv` | Where every number came from (shown in the Data tab) |
 | `data/crosscheck.csv` | Screener.in cross-check — type Screener's values in the `screener` column |
 | `data/Titan_Financials_FY17_FY26.xlsx` | The submission data file: all data, ratios and red flags as Excel formulas, checks, and a Sources sheet |
 
