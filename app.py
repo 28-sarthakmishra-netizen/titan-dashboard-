@@ -1,6 +1,6 @@
 """
 =====================================================================
-  TITAN COMPANY LIMITED  -  Financial Insights Dashboard
+  TITAN COMPANY LIMITED  -  Live Financial Dashboard (FY2017 - FY2026)
   Built with Python:  Streamlit (web app)  +  Plotly (interactive charts)
                       +  yfinance (live NSE share price)
 =====================================================================
@@ -9,19 +9,30 @@ HOW TO RUN (in a terminal / command prompt, inside this folder):
     pip install -r requirements.txt
     streamlit run app.py
 
+THE 8 PAGES (as required by the project brief) - each is one function in SECTION 8:
+    1 Company brief ............ page_brief()
+    2 Summary cockpit .......... page_cockpit()
+    3 10-year performance ...... page_perf()
+    4 Profitability & health ... page_health()
+    5 Balance sheet & cash flow  page_bs()
+    6 Red flag check ........... page_flags()      (maths in redflags.py)
+    7 Forecast studio .......... page_forecast()   (maths in forecast.py, incl. the bad case)
+    8 Source register .......... page_sources()
+  Extras: live share price, TitanBot chatbot (chatbot.py), "Why Titan" showcase (showcase.py)
+
 HOW TO CHANGE THINGS:
   * All financial numbers are in the  data/  folder (CSV files - open them in Excel).
-      - titan_financials.csv   -> P&L, balance sheet, cash flow (FY20 ... FY26)
+      - titan_financials.csv   -> P&L, balance sheet, cash flow (FY17 ... FY26)
       - titan_segments.csv     -> segment revenue & profit
       - titan_shareholding.csv -> shareholding pattern
+      - source_register.csv    -> where every number came from (page 8)
+      - crosscheck.csv         -> your Screener.in cross-check (page 8)
     Add a new year?  Just add a new column (e.g. FY27) to every CSV - the
     dashboard picks it up automatically.
-  * Colours, company name, your name etc. are in SECTION 1 below.
-  * Every chart lives in its own small block inside SECTION 7 - search for
-    the chart title to find it.
+  * Colours, company name, team names etc. are in SECTION 1 below.
 
 Numbers: consolidated, Rs crore, taken from Titan's Annual Reports
-(FY2019-20 to FY2025-26). Share prices: Yahoo Finance via yfinance.
+(FY2017-18 to FY2025-26). Share prices: Yahoo Finance via yfinance.
 """
 
 import math
@@ -35,7 +46,8 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-import forecast as fc                   # 'Forecast' tab: scenario & trend forecasts
+import forecast as fc                   # Forecast studio: scenarios, bad case (stress test), trend
+import redflags as rf                   # Red flag check: Beneish M-Score, accruals, CFO/PAT, receivables
 import showcase                         # 'Why Titan' tab: drawings, cards, facts
 from chatbot import SUGGESTIONS, TitanBot  # 'Ask TitanBot' tab: the chatbot brain
 
@@ -59,6 +71,8 @@ SHARES_OUTSTANDING_CR = 88.78    # number of shares, in crore (face value Rs 1)
 
 PREPARED_BY = "Sarthak Mishra"   # <- your name (shown in the sidebar)
 PROGRAMME = "PGDM (FM), FIIB"    # <- your programme / institute
+TEAM_NAME = "Term 2 Learning Team"            # <- e.g. "Team 7"
+TEAM_MEMBERS = ["Sarthak Mishra"]             # <- add every member's name here
 
 DATA_DIR = Path(__file__).parent / "data"
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -213,6 +227,50 @@ div[data-testid="stDownloadButton"] button, div[data-testid="stButton"] button {
     border: 1px solid rgba(212,175,55,0.45); background: rgba(212,175,55,0.08); color: #F1DFA6;
 }
 footer { visibility: hidden; }
+
+/* ---------- page navigation (sidebar) ---------- */
+[data-testid="stSidebarNav"] { padding-top: 6px; }
+[data-testid="stSidebarNavSeparator"] { border-color: rgba(212,175,55,0.18); }
+[data-testid="stSidebarNav"] header, [data-testid="stNavSectionHeader"] {
+    color: #C9B37A !important; letter-spacing: .14em; text-transform: uppercase; font-size: .7rem; font-weight: 700; }
+[data-testid="stSidebarNavLink"][aria-current="page"], [data-testid="stSidebarNavLink"]:hover {
+    background: rgba(212,175,55,0.10); }
+[data-testid="stSidebarNavLink"] span { color: #E6D9B5; }
+
+/* ---------- status badges ---------- */
+.badge { display:inline-block; padding: 2px 9px; border-radius: 999px; font-size: .72rem; font-weight: 700;
+         letter-spacing: .02em; border: 1px solid; white-space: nowrap; }
+.badge.ok   { color: #5BD15B; border-color: rgba(12,163,12,.5);  background: rgba(12,163,12,.10); }
+.badge.chk  { color: #FFC64D; border-color: rgba(250,178,25,.5); background: rgba(250,178,25,.10); }
+.badge.warn { color: #FF7A7A; border-color: rgba(208,59,59,.55); background: rgba(208,59,59,.12); }
+.badge.na   { color: #B9B0A0; border-color: rgba(237,230,216,.2); background: rgba(255,255,255,.03); }
+.flag-card { padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,0.028);
+             border: 1px solid rgba(237,230,216,0.08); height: 100%; }
+.flag-card .f-t { font-size: .72rem; color: #B9B0A0; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.flag-card .f-v { font-size: 1.45rem; font-weight: 700; color: #F6EBCD; margin: 4px 0 6px 0; font-variant-numeric: tabular-nums; }
+.flag-card .f-n { font-size: .8rem; color: #A99D86; line-height: 1.45; margin-top: 6px; }
+.disclaimer { padding: 12px 16px; border-radius: 12px; border: 1px dashed rgba(250,178,25,.45);
+              background: rgba(250,178,25,.05); color: #E6D9B5; font-size: .88rem; line-height: 1.55; margin: 4px 0 12px 0; }
+.signal-row { display: grid; grid-template-columns: 1.1fr 0.9fr 2.6fr; gap: 12px; align-items: center;
+              padding: 11px 14px; border-bottom: 1px solid rgba(237,230,216,0.06); }
+.signal-row .s-name { color: #EDE6D8; font-weight: 600; font-size: .92rem; }
+.signal-row .s-why { color: #A99D86; font-size: .84rem; line-height: 1.45; }
+.final-view { padding: 18px 22px; border-radius: 16px; border: 1px solid rgba(212,175,55,0.35);
+              background: linear-gradient(135deg, rgba(212,175,55,0.10), rgba(255,255,255,0.01) 60%); }
+.final-view h3 { margin: 0 0 6px 0; color: #F6EBCD; font-size: 1.6rem; }
+.final-view p, .final-view li { color: #D8CFBF; font-size: .93rem; line-height: 1.62; }
+.page-tag { display:inline-block; font-size: .72rem; letter-spacing: .18em; text-transform: uppercase;
+            color: #C9B37A; font-weight: 700; margin: 2px 0 0 0; }
+.page-h { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 2.1rem; color: #F6EBCD; font-weight: 600;
+          margin: 0 0 2px 0; line-height: 1.1; }
+.page-sub { color: #B9B0A0; font-size: .95rem; margin-bottom: 10px; }
+.reg-wrap { overflow-x: auto; border: 1px solid rgba(237,230,216,0.08); border-radius: 12px; }
+table.reg { width: 100%; border-collapse: collapse; font-size: .82rem; }
+table.reg th { text-align: left; color: #C9B37A; font-weight: 600; padding: 9px 10px; background: rgba(212,175,55,0.06);
+               border-bottom: 1px solid rgba(212,175,55,0.2); white-space: nowrap; }
+table.reg td { color: #D8CFBF; padding: 8px 10px; border-bottom: 1px solid rgba(237,230,216,0.06); vertical-align: top; line-height: 1.45; }
+table.reg td .reg-sub { color: #9E9584; font-size: .76rem; margin-top: 2px; }
+table.reg a { color: #F1DFA6; text-decoration: none; white-space: nowrap; }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
@@ -303,6 +361,16 @@ def compute_metrics(f: pd.DataFrame, exclude_bullion: bool) -> pd.DataFrame:
     m["bvps"] = m["total_equity"] / SHARES_OUTSTANDING_CR
     m["liquid_funds"] = m["cash"] + m["bank_balances"] + m["current_investments"]
     m["net_debt"] = m["borrowings"] - m["liquid_funds"]
+    # extra ratios for the Profitability & health page
+    m["payable_days"] = m["trade_payables"] / m["cogs"] * 365
+    m["cash_cycle"] = m["inventory_days"] + m["receivable_days"] - m["payable_days"]
+    avg_assets = ((m["total_assets"] + m["total_assets"].shift(1)) / 2).fillna(m["total_assets"])
+    m["dupont_margin"] = m["pat"] / m["revenue"] * 100             # profit per ₹100 of sales
+    m["dupont_turnover"] = m["revenue"] / avg_assets                # sales per ₹1 of assets
+    m["dupont_leverage"] = avg_assets / avg_equity                  # assets per ₹1 of equity
+    m["debt_ebitda"] = m["total_debt"] / m["ebitda"]
+    m["cfo_ex_gold"] = m["cfo"] - m["gold_loan_cfo"]               # CFO without gold-on-loan inflows
+    m["ebit_margin_core"] = m["ebit"] / m["core_revenue"] * 100
     return m
 
 
@@ -559,7 +627,7 @@ def watch_svg() -> str:
 
 
 # =====================================================================
-# SECTION 7: THE DASHBOARD
+# SECTION 7: SIDEBAR CONTROLS & NUMBERS SHARED BY ALL PAGES
 # =====================================================================
 
 # ---------------- Sidebar (filters) ----------------
@@ -568,7 +636,7 @@ with st.sidebar:
     yr_from, yr_to = st.select_slider(
         "Financial years to analyse",
         options=YEARS, value=(YEARS[0], YEARS[-1]),
-        help="All charts, growth rates and the health check use this range.",
+        help="All charts, growth rates, ratios and red-flag checks use this range (FY17–FY26 = 10 years).",
     )
     exclude_bullion = st.toggle(
         "Revenue excluding bullion sales", value=False,
@@ -589,12 +657,12 @@ with st.sidebar:
     st.markdown("---")
     st.markdown(
         f"""<div class="note">
-        <b style="color:#E6D9B5">Data sources</b><br>
-        • Financials: Titan Annual Reports FY2019-20 to FY2025-26 (consolidated statements & segment notes)<br>
-        • Share price: Yahoo Finance (NSE: TITAN) via <code>yfinance</code><br>
-        • Shareholding: quarterly filings on BSE<br><br>
-        <b style="color:#E6D9B5">Prepared by</b><br>{PREPARED_BY}<br>{PROGRAMME}<br><br>
-        For academic use only. Not investment advice.
+        <b style="color:#E6D9B5">Data</b><br>
+        Consolidated, ₹ crore, FY2017 – FY2026, from Titan's annual reports (full list on page 8).
+        Share price: Yahoo Finance (NSE: TITAN).<br><br>
+        <b style="color:#E6D9B5">Prepared by</b><br>{TEAM_NAME}<br>{"<br>".join(TEAM_MEMBERS)}<br>{PROGRAMME}<br><br>
+        For academic use only. Not investment advice. Red-flag results are screening signals that
+        need checking, not conclusions.
         </div>""",
         unsafe_allow_html=True,
     )
@@ -617,27 +685,7 @@ def yoy(col):
     a, b = M_ALL.loc[PREV, col], M_ALL.loc[LAST, col]
     return (b / a - 1) * 100 if a else None
 
-
-# ---------------- Header ----------------
-h1, h2 = st.columns([2.15, 1], gap="medium")
-with h1:
-    st.markdown(
-        f"""<div class="hero">{watch_svg()}
-        <div>
-          <div class="eyebrow">Tata Group company · NSE: TITAN · BSE: 500114</div>
-          <div class="hero-title">Titan Company Limited</div>
-          <div class="hero-sub">Financial Insights Dashboard &nbsp;·&nbsp; Jewellery · Watches · EyeCare · Lifestyle</div>
-          <div class="chips">
-            <span class="chip">{FY_LONG.get(FIRST, FIRST)} → {FY_LONG.get(LAST, LAST)}</span>
-            <span class="chip">Consolidated · ₹ crore</span>
-            <span class="chip">Source: Annual Reports</span>
-            <span class="chip">Built with Python · Streamlit · Plotly</span>
-          </div>
-        </div></div>""",
-        unsafe_allow_html=True,
-    )
-
-
+# ---------------- Header (shown on top of every page) ----------------
 def live_quote_card():
     q = get_quote(NSE_SYMBOL)
     if q is None:
@@ -674,15 +722,43 @@ def live_quote_card():
 if hasattr(st, "fragment"):
     live_quote_card = st.fragment(run_every=60)(live_quote_card)
 
-with h2:
-    live_quote_card()
 
-st.write("")
+def render_header():
+    h1, h2 = st.columns([2.15, 1], gap="medium")
+    with h1:
+        st.markdown(
+            f"""<div class="hero">{watch_svg()}
+            <div>
+              <div class="eyebrow">Tata Group company · NSE: TITAN · BSE: 500114</div>
+              <div class="hero-title">Titan Company Limited</div>
+              <div class="hero-sub">Live Financial Dashboard &nbsp;·&nbsp; Jewellery · Watches · EyeCare · Lifestyle</div>
+              <div class="chips">
+                <span class="chip">{FY_LONG.get(FIRST, FIRST)} → {FY_LONG.get(LAST, LAST)}</span>
+                <span class="chip">Consolidated · ₹ crore</span>
+                <span class="chip">Source: Annual Reports</span>
+                <span class="chip">Python · Streamlit · Plotly</span>
+              </div>
+            </div></div>""",
+            unsafe_allow_html=True,
+        )
+    with h2:
+        live_quote_card()
+    st.write("")
 
-tab_over, tab_bot, tab_why, tab_stock, tab_pl, tab_seg, tab_bs, tab_ratio, tab_fc, tab_data = st.tabs([
-    "🏛️ Overview", "💬 Ask TitanBot", "✨ Why Titan", "📈 Share Price", "💰 P&L", "💎 Segments",
-    "🏦 Balance Sheet", "🩺 Health Check", "🔮 Forecast", "📚 Data",
-])
+
+def page_title(number, title, sub):
+    """Big title at the top of each page, e.g. 'Page 6 of 8 · Red flag check'."""
+    tag = f"Page {number} of 8" if number else "Extra"
+    st.markdown(f'<div class="page-tag">{tag}</div><div class="page-h">{title}</div>'
+                f'<div class="page-sub">{sub}</div>', unsafe_allow_html=True)
+
+
+def badge(status):
+    """Coloured pill for OK / Needs checking / Warning sign."""
+    cls = {"OK": "ok", "Low": "ok", "Pass": "ok", "Strong": "ok", "Safe": "ok",
+           "Needs checking": "chk", "Watch": "chk",
+           "Warning sign": "warn", "Stress": "warn", "Weak": "warn"}.get(status, "na")
+    return f'<span class="badge {cls}">{status}</span>'
 
 # ---------- shared numbers for the selected range ----------
 rev_cagr = cagr(M.loc[FIRST, "rev_base"], M.loc[LAST, "rev_base"], N_YRS)
@@ -691,40 +767,47 @@ eps_cagr = cagr(M.loc[FIRST, "eps"], M.loc[LAST, "eps"], N_YRS)
 loss_years = [y for y in SEL if M.loc[y, "pat"] <= 0]
 cum_cfo, cum_pat = M["cfo"].sum(), M["pat"].sum()
 
+# ---------- red-flag and stress-test numbers (used by the cockpit, red-flag and forecast pages) ----------
+BEN = rf.beneish(FIN)                       # Beneish M-Score, every year from FY18
+FLAGS = rf.red_flags(FIN)                   # accruals, CFO/PAT, receivables vs revenue growth
+
+
+def stress_base():
+    """Starting point for the bad-case stress test = the latest actual year."""
+    L, P = FIN.iloc[-1], FIN.iloc[-2]
+    core = L["revenue"] - L["bullion_sales"]
+    ebitda = L["revenue"] - L["cogs"] - L["employee_cost"] - L["other_expenses"]
+    debt = L["borrowings"] + L["gold_on_loan"] + L["lease_liabilities"]
+    prev_debt = P["borrowings"] + P["gold_on_loan"] + P["lease_liabilities"]
+    return {
+        "revenue": core, "ebitda_margin": ebitda / core * 100, "other_income": L["other_income"],
+        "dep": L["depreciation"], "debt": debt, "rate": L["finance_cost"] / ((debt + prev_debt) / 2) * 100,
+        "equity": L["total_equity"], "cogs_pct": (L["cogs"] - L["bullion_sales"]) / core * 100,
+        "inv_days": L["inventories"] / L["cogs"] * 365,
+    }
+
+
+STRESS_BASE = stress_base()
+
+
+def grade3(value, good, okay, higher_better=True):
+    """'Strong' / 'Watch' / 'Weak' for the cockpit signals."""
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return "Watch"
+    if higher_better:
+        return "Strong" if value >= good else ("Watch" if value >= okay else "Weak")
+    return "Strong" if value <= good else ("Watch" if value <= okay else "Weak")
+
 
 # =====================================================================
-# TAB 1: OVERVIEW
+# SECTION 8: THE PAGES
 # =====================================================================
-with tab_over:
-    # ---- Verdict: is Titan profitable? ----
-    if not loss_years:
-        v_cls, v_icon = "", "✅"
-        v_title = f"Is Titan profitable? Yes — net profit in every one of the {len(SEL)} years ({FIRST}–{LAST})."
-    else:
-        v_cls, v_icon = "warn", "⚠️"
-        v_title = f"Titan made a loss in {', '.join(loss_years)}."
-    best = M["pat"].idxmax()
-    worst = M["pat"].idxmin()
-    v_body = (
-        f"Net profit moved from <b>{crore(M.loc[FIRST, 'pat'])}</b> in {FIRST} to <b>{crore(M.loc[LAST, 'pat'])}</b> in {LAST} "
-        f"(growth of <b>{pct(pat_cagr)}</b> a year), while {REV_LABEL.lower()} grew <b>{pct(rev_cagr)}</b> a year. "
-        f"Return on equity in {LAST} was <b>{pct(M.loc[LAST, 'roe'])}</b> — strong for a retailer. "
-        f"Best year: {best}; weakest: {worst}. "
-        f"Watch-out: Titan holds a lot of gold inventory, so operating cash flow is volatile — over this period it "
-        f"turned only <b>{pct(cum_cfo / cum_pat * 100, 0)}</b> of profits into operating cash."
-    )
-    st.markdown(f'<div class="verdict {v_cls}"><div class="v-title">{v_icon} {v_title}</div>'
-                f'<div class="v-body">{v_body}</div></div>', unsafe_allow_html=True)
 
-    kpi_row([
-        kpi(f"{REV_LABEL.split(' (')[0]} · {LAST}", crore(M.loc[LAST, "rev_base"]), yoy("rev_base")),
-        kpi(f"Net profit · {LAST}", crore(M.loc[LAST, "pat"]), yoy("pat")),
-        kpi(f"EBITDA margin · {LAST}", pct(M.loc[LAST, "ebitda_margin"]), note=f"EBITDA {crore(M.loc[LAST, 'ebitda'])}"),
-        kpi(f"Return on equity · {LAST}", pct(M.loc[LAST, "roe"]), note="Profit ÷ average shareholders' equity"),
-        kpi(f"EPS · {LAST}", f"₹{M.loc[LAST, 'eps']:.2f}", yoy("eps")),
-        kpi(f"Dividend / share · {LAST}", f"₹{M.loc[LAST, 'dps']:g}", yoy("dps"),
-            note=f"Payout {pct(M.loc[LAST, 'payout_ratio'], 0)} of EPS"),
-    ])
+# ---------------------------------------------------------------------
+# PAGE 1: COMPANY BRIEF
+# ---------------------------------------------------------------------
+def page_brief():
+    page_title(1, "Company brief", "Who Titan is, how it makes money, who owns it — and why we chose it")
 
     c1, c2 = st.columns([1.25, 1], gap="large")
     with c1:
@@ -736,12 +819,18 @@ with tab_over:
             Today jewellery brings in roughly nine of every ten rupees of revenue, while watches, eyewear (Titan Eye+),
             sarees (Taneira), fragrances (SKINN), bags (IRTH) and an engineering arm (TEAL) make up the rest.</p>
             <div class="fact-grid">
+              <div class="fact"><div class="f-l">Industry</div><div class="f-v">Consumer · jewellery & watches</div></div>
               <div class="fact"><div class="f-l">Founded</div><div class="f-v">1984 · Hosur, TN</div></div>
               <div class="fact"><div class="f-l">Headquarters</div><div class="f-v">Bengaluru</div></div>
               <div class="fact"><div class="f-l">Promoters</div><div class="f-v">Tata Group + TIDCO · {SHARE.iloc[0, -1]:.1f}%</div></div>
               <div class="fact"><div class="f-l">Retail network</div><div class="f-v">3,603 stores (Mar 2026)</div></div>
               <div class="fact"><div class="f-l">Managing Director</div><div class="f-v">Ajoy Chawla</div></div>
-              <div class="fact"><div class="f-l">Listed on</div><div class="f-v">NSE · BSE · Nifty 50</div></div>
+              <div class="fact"><div class="f-l">CFO</div><div class="f-v">Ashok Sonthalia</div></div>
+              <div class="fact"><div class="f-l">Statutory auditor</div><div class="f-v">B S R & Co. LLP</div></div>
+              <div class="fact"><div class="f-l">Listed on</div><div class="f-v">NSE: TITAN · BSE: 500114</div></div>
+              <div class="fact"><div class="f-l">ISIN · face value</div><div class="f-v">INE280A01028 · ₹1</div></div>
+              <div class="fact"><div class="f-l">Shares</div><div class="f-v">{SHARES_OUTSTANDING_CR:.2f} crore</div></div>
+              <div class="fact"><div class="f-l">Index</div><div class="f-v">Nifty 50 · Sensex</div></div>
             </div></div>""",
             unsafe_allow_html=True,
         )
@@ -755,28 +844,52 @@ with tab_over:
         ))
         fig.add_annotation(text=f"<b>{crore(segs.sum())}</b><br><span style='font-size:11px;color:{INK2}'>total income {LAST}</span>",
                            showarrow=False, font=dict(size=15, color=INK))
-        style_fig(fig, f"Where the money comes from · {LAST}", height=330, hovermode="closest")
+        style_fig(fig, f"Where the money comes from · {LAST}", height=360, hovermode="closest")
         fig.update_layout(legend=dict(orientation="v", x=1.02, y=0.5, xanchor="left", yanchor="middle"))
-        show_chart(fig, "ov_donut")
+        show_chart(fig, "brief_donut")
 
-    c1, c2 = st.columns([1.25, 1], gap="large")
+    c1, c2 = st.columns(2, gap="large")
     with c1:
-        base = M.iloc[0]
-        fig = go.Figure()
-        for col, name, color in [("rev_base", "Revenue", GOLD), ("pat", "Net profit", BLUE), ("total_equity", "Equity", AQUA)]:
-            idx = M[col] / base[col] * 100
-            fig.add_trace(go.Scatter(
-                x=SEL, y=idx, name=name, mode="lines+markers", line=dict(color=color, width=2.4),
-                marker=dict(size=8, line=dict(color=SURFACE, width=2)),
-                customdata=M[col], hovertemplate=f"{name}: %{{y:.0f}} (actual %{{customdata:,.2f}})<extra></extra>",
-            ))
-            fig.add_annotation(x=SEL[-1], y=idx.iloc[-1], text=f"{name} {idx.iloc[-1]/100:.1f}x", showarrow=False,
-                               xanchor="left", xshift=8, font=dict(color=INK2, size=11))
-        fig.add_hline(y=100, line=dict(color="rgba(237,230,216,0.25)", width=1))
-        style_fig(fig, f"Growth since {FIRST} (indexed, {FIRST} = 100)", height=360)
-        fig.update_layout(margin=dict(r=90))
-        show_chart(fig, "ov_index")
+        st.markdown(
+            f"""<div class="card"><h4>Why we chose Titan</h4><ul>
+            <li><b>Fits the brief:</b> a non-financial company (manufacturing + retail), listed on NSE and BSE, with
+            10 years of consolidated annual reports available.</li>
+            <li><b>A real business story:</b> revenue grew from {crore(FIN.iloc[0]['revenue'])} in {YEARS[0]} to
+            {crore(FIN.iloc[-1]['revenue'])} in {YEARS[-1]}, through demonetisation, GST, COVID and record gold prices.</li>
+            <li><b>Interesting for red-flag analysis:</b> huge gold inventory, “gold on loan” from banks, and bullion sales
+            make its cash flow and balance sheet worth checking carefully.</li>
+            <li><b>Easy to relate to:</b> everyone knows Tanishq, Titan watches and Fastrack.</li></ul></div>""",
+            unsafe_allow_html=True)
     with c2:
+        st.markdown(
+            """<div class="card"><h4>How Titan makes money</h4><ul>
+            <li><b>Jewellery (Tanishq, Mia, Zoya, CaratLane):</b> buys gold, makes or sources jewellery and sells it
+            through its own and franchise stores. Profit comes from making charges and studded (diamond) jewellery.</li>
+            <li><b>Gold on loan:</b> instead of buying all its gold, Titan borrows physical gold from banks and repays in gold,
+            so a fall in the gold price does not hurt its stock value.</li>
+            <li><b>Watches & EyeCare:</b> designs and manufactures in India (Hosur, Dehradun, Coimbatore…) and sells
+            through Titan World, Helios, Titan Eye+ and online.</li>
+            <li><b>Cash business:</b> customers pay at the counter, so receivables are tiny — but inventory is huge.</li></ul></div>""",
+            unsafe_allow_html=True)
+
+    section("The brand portfolio")
+    st.markdown(
+        f"""<div class="brand-grid">
+        <div class="brand"><div class="b-head"><span class="b-dot" style="background:{GOLD}"></span>Jewellery</div>
+          <div class="b-names">Tanishq · Mia · Zoya · CaratLane · beYon (lab-grown diamonds) · Damas (GCC, 67% owned since Jan 2026)</div></div>
+        <div class="brand"><div class="b-head"><span class="b-dot" style="background:{BLUE}"></span>Watches & Wearables</div>
+          <div class="b-names">Titan · Fastrack · Sonata · Raga · Edge · Xylys · Nebula · smart watches; sold via Titan World, Helios & Helios Luxe</div></div>
+        <div class="brand"><div class="b-head"><span class="b-dot" style="background:{AQUA}"></span>EyeCare</div>
+          <div class="b-names">Titan Eye+ stores · Fastrack & Titan eyewear · sunglasses · lenses</div></div>
+        <div class="brand"><div class="b-head"><span class="b-dot" style="background:{VIOLET}"></span>Others / Emerging</div>
+          <div class="b-names">Taneira (sarees) · SKINN (fragrances) · IRTH (women's bags) · TEAL (aerospace, defence & automation)</div></div>
+        </div>""",
+        unsafe_allow_html=True,
+    )
+    st.write("")
+
+    c1, c2 = st.columns([1, 1.25], gap="large")
+    with c1:
         latest_col = SHARE.columns[-1]
         sh = SHARE[latest_col]
         fig = go.Figure(go.Pie(
@@ -787,12 +900,26 @@ with tab_over:
         ))
         style_fig(fig, f"Who owns Titan · {latest_col}", height=360, hovermode="closest")
         fig.update_layout(legend=dict(orientation="v", x=1.02, y=0.5, xanchor="left", yanchor="middle"))
-        show_chart(fig, "ov_share")
+        show_chart(fig, "brief_share")
+    with c2:
+        fig = go.Figure()
+        for holder, color in zip(SHARE.index, [GOLD, BLUE, AQUA, VIOLET]):
+            fig.add_trace(go.Scatter(x=list(SHARE.columns), y=SHARE.loc[holder], name=holder, mode="lines+markers",
+                                     line=dict(color=color, width=2.2), marker=dict(size=7, line=dict(color=SURFACE, width=2)),
+                                     hovertemplate=f"{holder}: %{{y:.2f}}%<extra></extra>"))
+        style_fig(fig, "Shareholding over time (%)", height=360, ysuffix="%")
+        show_chart(fig, "brief_share_trend")
+    st.markdown('<div class="note">Promoters (Tata Group companies + TIDCO) have held a steady ~52.9%. '
+                'Domestic institutions (DIIs, e.g. mutual funds) have been buying while foreign investors (FIIs) trimmed.</div>',
+                unsafe_allow_html=True)
 
-    section("Key milestones", "From the annual reports")
+    section("Ten years in milestones", "From the annual reports")
     st.markdown(
         f"""<div class="timeline">
         <div class="tl-item"><div class="tl-year">1984 – 1994</div><div class="tl-text">Incorporated as a Tata–TIDCO joint venture; Titan watches launched in 1987; entered jewellery with Tanishq in 1994, later eyewear.</div></div>
+        <div class="tl-item"><div class="tl-year">FY2016-17 · Demonetisation</div><div class="tl-text">Cash-heavy jewellery demand was hit in Nov–Dec 2016; a Voluntary Retirement Scheme cost ₹103 cr (exceptional item). Net profit {crore(FIN.loc['FY17','pat'])}.</div></div>
+        <div class="tl-item"><div class="tl-year">FY2017-18 · GST arrives</div><div class="tl-text">GST replaced excise duty from July 2017; jewellery gained share from unorganised jewellers. Net profit jumped {M_ALL.loc['FY18','pat_growth']:.0f}% to {crore(FIN.loc['FY18','pat'])}.</div></div>
+        <div class="tl-item"><div class="tl-year">FY2018-19 · IL&FS write-down</div><div class="tl-text">Took a ₹145 cr impairment on inter-corporate deposits; revenue still crossed {crore(FIN.loc['FY19','revenue'])}.</div></div>
         <div class="tl-item"><div class="tl-year">FY2020-21 · COVID year</div><div class="tl-text">Stores shut for weeks; revenue held at {crore(FIN.loc['FY21','revenue'])} but net profit fell {abs(M_ALL.loc['FY21','pat_growth']):.0f}% to {crore(FIN.loc['FY21','pat'])}.</div></div>
         <div class="tl-item"><div class="tl-year">FY2021-22 · Rebound</div><div class="tl-text">Net profit more than doubled to {crore(FIN.loc['FY22','pat'])} as weddings and festivals came back.</div></div>
         <div class="tl-item"><div class="tl-year">FY2023-24 · CaratLane buy-out</div><div class="tl-text">Raised its CaratLane stake to ~99.99% (₹4,621 cr paid to the founders) — this is why reported equity dips in FY24.</div></div>
@@ -803,8 +930,117 @@ with tab_over:
     )
 
 
+# ---------------------------------------------------------------------
+# PAGE 2: SUMMARY COCKPIT
+# ---------------------------------------------------------------------
+def page_cockpit():
+    page_title(2, "Summary cockpit", f"The whole story on one screen · {FY_LONG.get(FIRST, FIRST)} to {FY_LONG.get(LAST, LAST)}")
+
+    # ---- Verdict: is Titan profitable? ----
+    if not loss_years:
+        v_cls, v_icon = "", "✅"
+        v_title = f"Is Titan profitable? Yes — net profit in every one of the {len(SEL)} years ({FIRST}–{LAST})."
+    else:
+        v_cls, v_icon = "warn", "⚠️"
+        v_title = f"Titan made a loss in {', '.join(loss_years)}."
+    v_body = (
+        f"Net profit moved from <b>{crore(M.loc[FIRST, 'pat'])}</b> in {FIRST} to <b>{crore(M.loc[LAST, 'pat'])}</b> in {LAST} "
+        f"(growth of <b>{pct(pat_cagr)}</b> a year), while {REV_LABEL.lower()} grew <b>{pct(rev_cagr)}</b> a year. "
+        f"Return on equity in {LAST} was <b>{pct(M.loc[LAST, 'roe'])}</b> — strong for a retailer. "
+        f"Main point that needs checking: over this period Titan turned only "
+        f"<b>{pct(cum_cfo / cum_pat * 100, 0)}</b> of its profit into operating cash, because jewellery stock keeps growing."
+    )
+    st.markdown(f'<div class="verdict {v_cls}"><div class="v-title">{v_icon} {v_title}</div>'
+                f'<div class="v-body">{v_body}</div></div>', unsafe_allow_html=True)
+
+    kpi_row([
+        kpi(f"{'Core revenue' if exclude_bullion else 'Revenue'} · {LAST}", crore(M.loc[LAST, "rev_base"]), yoy("rev_base")),
+        kpi(f"Net profit · {LAST}", crore(M.loc[LAST, "pat"]), yoy("pat")),
+        kpi(f"EBITDA margin · {LAST}", pct(M.loc[LAST, "ebitda_margin"]), note=f"EBITDA {crore(M.loc[LAST, 'ebitda'])}"),
+        kpi(f"ROE · {LAST}", pct(M.loc[LAST, "roe"]), note="Profit ÷ average equity"),
+        kpi(f"ROCE · {LAST}", pct(M.loc[LAST, "roce"]), note="EBIT ÷ average capital employed"),
+        kpi(f"EPS · {LAST}", f"₹{M.loc[LAST, 'eps']:.2f}", yoy("eps")),
+    ])
+    base_next = fc.base_case(STRESS_BASE, 1, fc.SCENARIOS["Base"]["growth"], 0, fc.SCENARIOS["Base"]["ebitda"],
+                             shares_cr=SHARES_OUTSTANDING_CR, last_fy=YEARS[-1])
+    m_last = BEN.loc[LAST, "M"] if LAST in BEN.index else float("nan")
+    kpi_row([
+        kpi(f"Debt ÷ equity · {LAST}", fmt_ratio(M.loc[LAST, "debt_equity_all"], "x"),
+            note="Borrowings + gold on loan + leases"),
+        kpi(f"Interest coverage · {LAST}", fmt_ratio(M.loc[LAST, "interest_coverage"], "x"), note="EBIT ÷ interest"),
+        kpi(f"CFO ÷ PAT · {FIRST}–{LAST}", pct(cum_cfo / cum_pat * 100, 0), note="Profit that became operating cash"),
+        kpi(f"Beneish M-Score · {LAST}", f"{m_last:.2f}" if not math.isnan(m_last) else "–",
+            note=f"{rf.m_zone(m_last)} (cut-off {rf.CUTOFF_WARNING})"),
+        kpi(f"Inventory days · {LAST}", f"{M.loc[LAST, 'inventory_days']:.0f}", note="Stock ÷ cost of goods × 365"),
+        kpi(f"Net profit · {base_next.index[0]}E (base)", crore(base_next['pat'].iloc[0]), note="Forecast studio, page 7"),
+    ])
+
+    c1, c2 = st.columns([1.45, 1], gap="large")
+    with c1:
+        minis = [("rev_base", "Revenue (₹ cr)", GOLD), ("pat", "Net profit (₹ cr)", GOLD), ("ebitda_margin", "EBITDA margin (%)", BLUE),
+                 ("roe", "ROE (%)", BLUE), ("cfo", "Operating cash flow (₹ cr)", AQUA), ("inventory_days", "Inventory days", AQUA)]
+        fig = make_subplots(rows=2, cols=3, subplot_titles=[t for _, t, _ in minis], vertical_spacing=0.2, horizontal_spacing=0.07)
+        for i, (col, t, color) in enumerate(minis):
+            r, c = i // 3 + 1, i % 3 + 1
+            if col == "cfo":
+                fig.add_trace(go.Bar(x=SEL, y=M[col], marker_color=[color if v >= 0 else BAD for v in M[col]],
+                                     hovertemplate="%{x}: ₹%{y:,.0f} cr<extra></extra>", showlegend=False), row=r, col=c)
+            else:
+                fig.add_trace(go.Scatter(x=SEL, y=M[col], mode="lines+markers", line=dict(color=color, width=2),
+                                         marker=dict(size=5), showlegend=False,
+                                         hovertemplate="%{x}: %{y:,.1f}<extra></extra>"), row=r, col=c)
+        style_fig(fig, "Ten years at a glance", height=440, legend=False, hovermode="closest")
+        fig.update_annotations(font=dict(color=INK2, size=12))
+        fig.update_xaxes(tickfont=dict(size=9), tickangle=0, nticks=5)
+        fig.update_layout(margin=dict(t=80))
+        show_chart(fig, "cockpit_minis")
+    with c2:
+        warn_years = [y for y in BEN.index if y in SEL and rf.m_zone(BEN.loc[y, "M"]) == "Warning sign"]
+        bad = fc.bad_case(STRESS_BASE, 1, **fc.BAD_CASE, shares_cr=SHARES_OUTSTANDING_CR, last_fy=YEARS[-1])
+        bad_icr = float(bad["icr"].iloc[0])
+        brk = fc.breaking_point(STRESS_BASE, fc.BAD_CASE["margin_cut"], fc.BAD_CASE["rate_up"], fc.BAD_CASE["inv_days_up"])
+        conv = cum_cfo / cum_pat * 100
+        signals = [
+            ("Growth", grade3(rev_cagr, 15, 8), f"Revenue {pct(rev_cagr)} and profit {pct(pat_cagr)} a year since {FIRST}."),
+            ("Profitability", grade3(M.loc[LAST, "roe"], 20, 12), f"ROE {pct(M.loc[LAST, 'roe'])}, ROCE {pct(M.loc[LAST, 'roce'])} in {LAST}."),
+            ("Debt & interest", grade3(M.loc[LAST, "debt_equity_all"], 1, 2, higher_better=False),
+             f"Debt incl. gold on loan is {fmt_ratio(M.loc[LAST, 'debt_equity_all'], 'x')} equity, but interest is covered "
+             f"{fmt_ratio(M.loc[LAST, 'interest_coverage'], 'x')}."),
+            ("Cash conversion", grade3(conv, 80, 40), f"{pct(conv, 0)} of profit became operating cash; the rest is in jewellery stock."),
+            ("Red flags", "Watch" if warn_years else "Strong",
+             f"M-Score above {rf.CUTOFF_WARNING} in {len(warn_years)} of {len([y for y in BEN.index if y in SEL])} years "
+             f"({', '.join(warn_years) or 'none'}) — driven by accruals and fast growth. Needs checking, see page 6."),
+            ("Bad case", grade3(bad_icr, fc.ICR_SAFE, fc.ICR_WATCH),
+             f"A {abs(fc.BAD_CASE['shock']):.0f}% revenue fall still leaves interest covered {bad_icr:.1f}×"
+             + (f"; cover drops below 1.5× only if revenue falls about {abs(brk):.0f}%." if brk else ".")),
+        ]
+        rows_html = "".join(
+            f'<div class="signal-row"><div class="s-name">{n}</div><div>{badge(g)}</div><div class="s-why">{why}</div></div>'
+            for n, g, why in signals)
+        section("Signals at a glance")
+        st.markdown(f'<div class="card" style="padding:2px 4px">{rows_html}</div>', unsafe_allow_html=True)
+
+    # ---- final view ----
+    section("Our final view")
+    st.markdown(
+        f"""<div class="final-view"><h3>Financially strong and growing fast — cash conversion needs watching</h3>
+        <p><b>Strengths.</b> Titan made a profit in every year from {FIRST} to {LAST}. {REV_LABEL} grew {pct(rev_cagr)} a year
+        and net profit {pct(pat_cagr)} a year. ROE of {pct(M.loc[LAST, 'roe'])} is high for a retailer, the brands (Tanishq,
+        Titan, CaratLane) give it pricing power, and customers pay upfront, so receivables are only
+        {M.loc[LAST, 'receivable_days']:.0f} days of sales.</p>
+        <p><b>What needs checking.</b> Profit is running ahead of cash. Jewellery stock grew from {crore(M.loc[FIRST, 'inventories'])}
+        to {crore(M.loc[LAST, 'inventories'])}, so operating cash flow covered only {pct(conv, 0)} of profit, and most of that cash came
+        from borrowing more gold from banks (gold on loan is shown inside operating cash flow). This is also why the Beneish
+        M-Score shows warning signs in some years. Gold-linked debt has risen to {fmt_ratio(M.loc[LAST, 'debt_equity_all'], 'x')} equity.</p>
+        <p><b>Bad case.</b> In our stress test (revenue −{abs(fc.BAD_CASE['shock']):.0f}%, margin −{fc.BAD_CASE['margin_cut']:.0f} points,
+        interest +{fc.BAD_CASE['rate_up']:.0f} points, 30 more days of stock) Titan {"stays profitable" if bad['pat'].iloc[0] > 0 else "makes a loss"}
+        (net profit about {crore(bad['pat'].iloc[0])}) and interest cover falls to about {bad_icr:.1f}× —
+        {"tighter, but interest is still covered" if bad_icr >= fc.ICR_WATCH else "a real strain for lenders"}.</p>
+        <p><b>What we would watch next:</b> inventory days, the level of gold on loan, margins after the Damas acquisition,
+        and lab-grown-diamond pricing.</p></div>""",
+        unsafe_allow_html=True)
 # =====================================================================
-# TAB: ASK TITANBOT (chatbot)
+# EXTRA PAGE: ASK TITANBOT (chatbot)
 #   The "brain" is in chatbot.py - it reads the same numbers as the charts.
 # =====================================================================
 def bot_price_info():
@@ -850,6 +1086,9 @@ BOT = TitanBot(
 
 def bot_chart(spec):
     """Turns the small chart description from TitanBot into a Plotly chart."""
+    if spec.get("kind") in ("bar", "line"):          # drop empty years (e.g. growth in the first year)
+        keep = [i for i, v in enumerate(spec["y"]) if v is not None and not (isinstance(v, float) and math.isnan(v))]
+        spec = {**spec, "x": [spec["x"][i] for i in keep], "y": [spec["y"][i] for i in keep]}
     if spec["kind"] == "compare":
         fig = go.Figure()
         fig.add_trace(go.Bar(x=spec["labels"], y=spec["va"], name=spec["a"], marker_color=BLUE,
@@ -891,12 +1130,12 @@ def bot_chart(spec):
     return fig
 
 
-with tab_bot:
+def page_bot():
     st.markdown(
         """<div class="sc-hero"><h2>💬 Ask TitanBot</h2>
         <p>Type any question about Titan's finances in <b>English or Hinglish</b> — for example
         <i>“How was FY24?”</i>, <i>“FY26 kaisa raha?”</i>, <i>“compare FY22 vs FY26”</i> or <i>“debt kitna hai?”</i>.
-        TitanBot answers instantly from the annual-report numbers (FY2019-20 to FY2025-26), with a chart.
+        TitanBot answers instantly from the annual-report numbers (FY2016-17 to FY2025-26), with a chart.
         It runs fully inside this Python app — no paid AI service needed.</p></div>""",
         unsafe_allow_html=True)
 
@@ -940,9 +1179,9 @@ with tab_bot:
 
 
 # =====================================================================
-# TAB: WHY TITAN (USP showcase) - drawings & facts live in showcase.py
+# EXTRA PAGE: WHY TITAN (USP showcase) - drawings & facts live in showcase.py
 # =====================================================================
-with tab_why:
+def page_why():
     st.markdown(
         """<div class="sc-hero"><h2>✨ What makes Titan, Titan</h2>
         <p>Titan's edge is <b>engineering + trust + reach</b>: watches thin enough to set world records, jewellery
@@ -988,9 +1227,10 @@ with tab_why:
 
 
 # =====================================================================
-# TAB 2: SHARE PRICE (LIVE)
+# EXTRA PAGE: LIVE SHARE PRICE
 # =====================================================================
-with tab_stock:
+def page_price():
+    page_title(None, "Live share price", "Daily NSE prices from Yahoo Finance · refreshes automatically")
     with st.spinner("Fetching Titan share prices from Yahoo Finance…"):
         px_df, px_status, px_msg = load_price_history(NSE_SYMBOL)
 
@@ -1181,9 +1421,9 @@ with tab_stock:
 
 
 # =====================================================================
-# TAB 3: PROFIT & LOSS
+# PAGE 3 (part): GROUP PROFIT & LOSS - used inside page_perf()
 # =====================================================================
-with tab_pl:
+def perf_group():
     kpi_row([
         kpi(f"{REV_LABEL} · {LAST}", crore(M.loc[LAST, "rev_base"]), yoy("rev_base"),
             note=f"{pct(rev_cagr)} a year since {FIRST}"),
@@ -1277,9 +1517,9 @@ with tab_pl:
 
 
 # =====================================================================
-# TAB 4: SEGMENTS
+# PAGE 3 (part): SEGMENTS - used inside page_perf()
 # =====================================================================
-with tab_seg:
+def perf_segments():
     rev_seg = seg_table("revenue").loc[SEL]
     ebit_seg = seg_table("ebit", fold_corporate=False).loc[SEL]
     seg_names = list(SEGMENT_COLORS.keys())
@@ -1373,9 +1613,10 @@ with tab_seg:
 
 
 # =====================================================================
-# TAB 5: BALANCE SHEET & CASH FLOW
+# PAGE 5: BALANCE SHEET & CASH FLOW
 # =====================================================================
-with tab_bs:
+def page_bs():
+    page_title(5, "Balance sheet and cash flow", f"What Titan owns, how it is funded, and where the cash went · {FIRST}–{LAST}")
     kpi_row([
         kpi(f"Shareholders' equity · {LAST}", crore(M.loc[LAST, "total_equity"]), yoy("total_equity"),
             note=f"Book value ₹{M.loc[LAST, 'bvps']:.0f} per share"),
@@ -1456,9 +1697,11 @@ with tab_bs:
         fig.update_yaxes(range=[0, M["inventory_days"].max() * 1.2])
         show_chart(fig, "bs_invdays")
 
+    bs_extras()
+
 
 # =====================================================================
-# TAB 6: RATIOS & HEALTH CHECK
+# PAGE 4 (part): RATIOS & HEALTH CHECK - used inside page_health()
 # =====================================================================
 RATIOS = {
     # name: (column, unit, higher_is_better, what it means)
@@ -1495,7 +1738,7 @@ def fmt_ratio(v, unit):
     return f"{v:.0f}{unit}"
 
 
-with tab_ratio:
+def health_checks():
     # ---------- health check scorecard ----------
     section("Financial health check", f"Simple pass / watch / fail tests on {FIRST}–{LAST} (rules of thumb, not investment advice)")
 
@@ -1554,6 +1797,9 @@ with tab_ratio:
                     f'Profitability and returns are excellent; the main watch-points are cash tied up in gold '
                     f'inventory and rising gold-linked borrowings.</p></div>', unsafe_allow_html=True)
 
+
+
+def ratio_tools():
     # ---------- ratio explorer ----------
     section("Ratio explorer", "Pick any ratio to see how it moved")
     rname = st.selectbox("Ratio", list(RATIOS.keys()), index=0, key="ratio_pick")
@@ -1614,7 +1860,7 @@ with tab_ratio:
 
 
 # =====================================================================
-# TAB: FORECAST (scenario + statistical trend) - maths lives in forecast.py
+# PAGE 7 (part): SCENARIO FORECAST - used inside page_forecast(); maths in forecast.py
 # =====================================================================
 FC_KEYS = {"growth": "fc_growth", "fade": "fc_fade", "ebitda": "fc_ebitda", "tax": "fc_tax", "payout": "fc_payout"}
 ADV_KEYS = {"dep": "fc_dep", "interest": "fc_interest", "other_income": "fc_oi"}
@@ -1637,7 +1883,7 @@ if "fc_preset" not in st.session_state:
     st.session_state["fc_preset"] = "Base"
     _apply_preset()
 
-with tab_fc:
+def forecast_scenarios():
     st.markdown(
         """<div class="sc-hero"><h2>🔮 Forecast — Titan FY27 to FY31</h2>
         <p>Pick a scenario or move the sliders: the projected revenue, profit, EPS and dividend update instantly.
@@ -1665,13 +1911,13 @@ with tab_fc:
     s1, s2, s3, s4, s5 = st.columns(5)
     with s1:
         st.slider("Revenue growth, first year (%)", 0.0, 40.0, step=0.5, key="fc_growth", on_change=_mark_custom,
-                  help=f"History: {ref_cagr:.1f}% a year over FY20–FY26, {ref_cagr3:.1f}% over the last 3 years.")
+                  help=f"History: {ref_cagr:.1f}% a year over {YEARS[0]}–{YEARS[-1]}, {ref_cagr3:.1f}% over the last 3 years.")
     with s2:
         st.slider("Growth slows by (pts / year)", 0.0, 5.0, step=0.5, key="fc_fade", on_change=_mark_custom,
                   help="Big companies usually grow a bit slower each year. 1 = 18%, 17%, 16% …")
     with s3:
         st.slider("EBITDA margin (%)", 6.0, 16.0, step=0.1, key="fc_ebitda", on_change=_mark_custom,
-                  help=f"FY26 actual: {hist_margin.iloc[-1]:.1f}% · 7-year average: {hist_margin.mean():.1f}% (on revenue excl. bullion).")
+                  help=f"{YEARS[-1]} actual: {hist_margin.iloc[-1]:.1f}% · {len(YEARS)}-year average: {hist_margin.mean():.1f}% (on revenue excl. bullion).")
     with s4:
         st.slider("Tax rate (%)", 18.0, 32.0, step=0.5, key="fc_tax", on_change=_mark_custom,
                   help=f"FY26 actual: {M_ALL.loc[YEARS[-1], 'tax_rate']:.1f}%")
@@ -1726,6 +1972,7 @@ with tab_fc:
                            xanchor="left", font=dict(color=MUTED, size=11))
         style_fig(fig, title, height=380, hovermode="closest")
         fig.update_layout(barmode="overlay")
+        fig.update_xaxes(tickangle=0, tickfont=dict(size=9.5))
         return fig
 
     c1, c2 = st.columns(2, gap="large")
@@ -1751,7 +1998,7 @@ with tab_fc:
                                  marker=dict(size=8, line=dict(color=SURFACE, width=2)),
                                  hovertemplate="%{x}: ₹%{y:.1f}<extra>Forecast</extra>"))
         style_fig(fig, "Earnings per share (₹)", height=360, yprefix="₹")
-        fig.update_xaxes(categoryorder="array", categoryarray=YEARS + fx)
+        fig.update_xaxes(categoryorder="array", categoryarray=YEARS + fx, tickangle=0, tickfont=dict(size=9.5))
         show_chart(fig, "fc_eps")
     with c2:
         tbl = pd.DataFrame({
@@ -1855,7 +2102,7 @@ with tab_fc:
         fig.add_annotation(x="FY21", y=float(series["FY21"]), text="left out", showarrow=True, arrowhead=0, ay=-30,
                            font=dict(color=MUTED, size=11), arrowcolor=MUTED)
     style_fig(fig, f"{t_metric}: actual and trend forecast", height=400, yprefix="₹")
-    fig.update_xaxes(categoryorder="array", categoryarray=YEARS + fx)
+    fig.update_xaxes(categoryorder="array", categoryarray=YEARS + fx, tickangle=0, tickfont=dict(size=10))
     show_chart(fig, "fc_trend")
     st.markdown(f'<div class="note">How to read it: if Titan keeps growing the way it did in the past, {t_metric.lower()} '
                 f'in {fy_end} would land around <b>{"₹" + inr(tfc["forecast"].iloc[-1]) + (" cr" if is_money else "")}</b>, '
@@ -1865,10 +2112,10 @@ with tab_fc:
 
 
 # =====================================================================
-# TAB 7: DATA & SOURCES
+# PAGE 8 (part): RAW DATA & AUTOMATIC CHECKS - used inside page_sources()
 # =====================================================================
-with tab_data:
-    section("Raw data from the annual reports", "Consolidated figures in ₹ crore unless stated · edit the CSV files in the data/ folder to change them")
+def sources_data():
+    section("Raw data", "Consolidated figures in ₹ crore unless stated · edit the CSV files in the data/ folder to change them")
     raw = pd.read_csv(DATA_DIR / "titan_financials.csv")
     for stmt in ["Profit & Loss", "Balance Sheet", "Cash Flow"]:
         with st.expander(stmt, expanded=(stmt == "Profit & Loss")):
@@ -1909,11 +2156,15 @@ with tab_data:
         tests.append((f"{y}: revenue − expenses = profit before tax", abs(pbt_calc - r["pbt"]) <= 2))
         tests.append((f"{y}: profit before tax − tax = net profit", abs(r["pbt"] - r["tax"] - r["pat"]) <= 2))
         tests.append((f"{y}: segment revenues add up to total income",
-                      abs(seg_all.loc["revenue", y].sum() - (r["revenue"] + r["other_income"])) <= 2))
+                      abs(seg_all.loc["revenue", y].sum() - (r["revenue"] + r["excise_duty"] + r["other_income"])) <= 2))
         tests.append((f"{y}: segment profits − interest − one-offs = profit before tax",
                       abs(seg_all.loc["ebit", y].sum() - r["finance_cost"] - r["exceptional"] - r["pbt"]) <= 2))
-        tests.append((f"{y}: net profit ÷ number of shares ≈ reported EPS (within 2%)",
-                      abs(r["pat"] / SHARES_OUTSTANDING_CR / r["eps"] - 1) <= 0.02))
+        tests.append((f"{y}: net profit ÷ number of shares ≈ reported EPS (within 5%; EPS excludes minority share)",
+                      abs(r["pat"] / SHARES_OUTSTANDING_CR / r["eps"] - 1) <= 0.05))
+        tests.append((f"{y}: equity + current liabilities ≤ total assets",
+                      r["total_equity"] + r["current_liabilities"] <= r["total_assets"]))
+        tests.append((f"{y}: inventory + receivables + cash ≤ current assets",
+                      r["inventories"] + r["trade_receivables"] + r["cash"] <= r["current_assets"] + 1))
     passed = sum(ok for _, ok in tests)
     if passed == len(tests):
         st.success(f"✅ All {len(tests)} checks passed — every year's statements add up.")
@@ -1923,20 +2174,755 @@ with tab_data:
             if not ok:
                 st.write("❌", name)
 
-    section("Sources & method")
+
+
+
+# ---------------------------------------------------------------------
+# PAGE 3: 10-YEAR PERFORMANCE
+# ---------------------------------------------------------------------
+def window_cagr(col, years_back):
+    """CAGR of a column over the last `years_back` years ending in LAST (uses all available data)."""
+    i_last = YEARS.index(LAST)
+    i_first = i_last - years_back
+    if i_first < 0:
+        return np.nan
+    return cagr(M_ALL.iloc[i_first][col], M_ALL.iloc[i_last][col], years_back)
+
+
+def page_perf():
+    page_title(3, "10-year performance", f"How revenue, profit and each business grew · {FY_LONG.get(FIRST, FIRST)} to {FY_LONG.get(LAST, LAST)}")
+    kpi_row([
+        kpi(f"Revenue CAGR · {N_YRS} yrs", pct(rev_cagr),
+            note=f"{crore(M.loc[FIRST, 'rev_base'])} → {crore(M.loc[LAST, 'rev_base'])}"),
+        kpi(f"EBITDA CAGR · {N_YRS} yrs", pct(cagr(M.loc[FIRST, "ebitda"], M.loc[LAST, "ebitda"], N_YRS)),
+            note=f"{crore(M.loc[FIRST, 'ebitda'])} → {crore(M.loc[LAST, 'ebitda'])}"),
+        kpi(f"Net profit CAGR · {N_YRS} yrs", pct(pat_cagr), note=f"{crore(M.loc[FIRST, 'pat'])} → {crore(M.loc[LAST, 'pat'])}"),
+        kpi(f"EPS CAGR · {N_YRS} yrs", pct(eps_cagr), note=f"₹{M.loc[FIRST, 'eps']:.2f} → ₹{M.loc[LAST, 'eps']:.2f}"),
+        kpi(f"Dividend CAGR · {N_YRS} yrs", pct(cagr(M.loc[FIRST, "dps"], M.loc[LAST, "dps"], N_YRS)),
+            note=f"₹{M.loc[FIRST, 'dps']:g} → ₹{M.loc[LAST, 'dps']:g} per share"),
+        kpi("Best profit year", M["pat"].idxmax(), note=f"Weakest: {M['pat'].idxmin()}"),
+    ])
+    t1, t2, t3, t4 = st.tabs(["📈 Growth", "💰 Profit & loss", "💎 Segments", "📋 10-year table"])
+    with t1:
+        c1, c2 = st.columns([1.35, 1], gap="large")
+        with c1:
+            base = M.iloc[0]
+            fig = go.Figure()
+            for col, name, color in [("rev_base", "Revenue", GOLD), ("pat", "Net profit", BLUE), ("total_equity", "Equity", AQUA)]:
+                idx = M[col] / base[col] * 100
+                fig.add_trace(go.Scatter(
+                    x=SEL, y=idx, name=name, mode="lines+markers", line=dict(color=color, width=2.4),
+                    marker=dict(size=8, line=dict(color=SURFACE, width=2)),
+                    customdata=M[col], hovertemplate=f"{name}: %{{y:.0f}} (actual %{{customdata:,.2f}})<extra></extra>",
+                ))
+                fig.add_annotation(x=SEL[-1], y=idx.iloc[-1], text=f"{name} {idx.iloc[-1]/100:.1f}x", showarrow=False,
+                                   xanchor="left", xshift=8, font=dict(color=INK2, size=11))
+            fig.add_hline(y=100, line=dict(color="rgba(237,230,216,0.25)", width=1))
+            style_fig(fig, f"Growth since {FIRST} (indexed, {FIRST} = 100)", height=400)
+            fig.update_layout(margin=dict(r=90))
+            show_chart(fig, "perf_index")
+        with c2:
+            section("Growth over different windows", f"Average yearly growth (CAGR) ending {LAST}")
+            items = [("Revenue", "rev_base"), ("EBITDA", "ebitda"), ("Net profit", "pat"), ("EPS", "eps"),
+                     ("Dividend per share", "dps"), ("Shareholders' equity", "total_equity"), ("Inventory", "inventories")]
+            windows = [w for w in (3, 5, 9) if YEARS.index(LAST) - w >= 0]
+            tbl = pd.DataFrame({f"{w} years": [window_cagr(c, w) for _, c in items] for w in windows},
+                               index=[n for n, _ in items])
+            show_table(tbl, column_config={c: st.column_config.NumberColumn(format="%.1f%%") for c in tbl.columns})
+            st.markdown('<div class="note">The 5-year window starts in FY21, the COVID year, so it looks faster. '
+                        'Inventory growing faster than revenue means more cash is tied up in stock.</div>',
+                        unsafe_allow_html=True)
+    with t2:
+        perf_group()
+    with t3:
+        perf_segments()
+    with t4:
+        section("Ten-year summary", "₹ crore · straight from the annual reports (consolidated)")
+        lines = [("Revenue from operations", "revenue"), ("  of which bullion sales", "bullion_sales"),
+                 ("Other income", "other_income"), ("Cost of goods sold", "cogs"), ("Employee cost", "employee_cost"),
+                 ("Other expenses", "other_expenses"), ("EBITDA", "ebitda"), ("Depreciation", "depreciation"),
+                 ("Finance cost", "finance_cost"), ("Exceptional items", "exceptional"), ("Profit before tax", "pbt"),
+                 ("Tax", "tax"), ("Net profit", "pat"), ("EPS (₹)", "eps"), ("Dividend per share (₹)", "dps"),
+                 ("Revenue growth (%)", "revenue_growth"), ("Net profit growth (%)", "pat_growth"),
+                 ("EBITDA margin (%)", "ebitda_margin"), ("Net margin (%)", "pat_margin")]
+        tbl = pd.DataFrame({y: [M_ALL.loc[y, c] for _, c in lines] for y in SEL}, index=[n for n, _ in lines])
+        nice = tbl.copy().astype(object)
+        for n, c in lines:
+            dec = 2 if c in ("eps", "dps") else (1 if c.endswith(("growth", "margin")) else 0)
+            nice.loc[n] = [("–" if pd.isna(v) else (f"{v:.{dec}f}" if dec else inr(v))) for v in tbl.loc[n]]
+        show_table(nice)
+        st.download_button("⬇️ Download this table (CSV)", tbl.round(2).to_csv().encode(), "titan_10yr_summary.csv",
+                           "text/csv", key="perf_dl")
+
+
+# ---------------------------------------------------------------------
+# PAGE 4: PROFITABILITY AND HEALTH
+# ---------------------------------------------------------------------
+def page_health():
+    page_title(4, "Profitability and health", "Margins, returns, the DuPont breakdown of ROE, debt, liquidity and a 10-test health check")
+    kpi_row([
+        kpi(f"Gross margin · {LAST}", pct(M.loc[LAST, "gross_margin"]), note="(Revenue − cost of goods) ÷ revenue"),
+        kpi(f"EBITDA margin · {LAST}", pct(M.loc[LAST, "ebitda_margin"])),
+        kpi(f"Net margin · {LAST}", pct(M.loc[LAST, "pat_margin"])),
+        kpi(f"ROE · {LAST}", pct(M.loc[LAST, "roe"])),
+        kpi(f"ROCE · {LAST}", pct(M.loc[LAST, "roce"])),
+        kpi(f"Interest cover · {LAST}", fmt_ratio(M.loc[LAST, "interest_coverage"], "x"),
+            note=f"Current ratio {fmt_ratio(M.loc[LAST, 'current_ratio'], 'x')}"),
+    ])
+    t1, t2, t3 = st.tabs(["💹 Profitability", "🩺 Financial health", "🔎 Ratio explorer"])
+    with t1:
+        c1, c2 = st.columns(2, gap="large")
+        with c1:
+            fig = go.Figure()
+            for col, name, color in [("gross_margin", "Gross margin", GOLD), ("ebitda_margin", "EBITDA margin", BLUE),
+                                     ("ebit_margin", "EBIT margin", VIOLET), ("pat_margin", "Net margin", AQUA)]:
+                fig.add_trace(go.Scatter(x=SEL, y=M[col], name=name, mode="lines+markers",
+                                         line=dict(color=color, width=2.2), marker=dict(size=7, line=dict(color=SURFACE, width=2)),
+                                         hovertemplate=f"{name}: %{{y:.1f}}%<extra></extra>"))
+            style_fig(fig, "Margins (% of revenue)", height=380, ysuffix="%")
+            show_chart(fig, "h_margins")
+        with c2:
+            fig = go.Figure()
+            for col, name, color in [("roe", "ROE", GOLD), ("roce", "ROCE", BLUE), ("roa", "ROA", AQUA)]:
+                fig.add_trace(go.Scatter(x=SEL, y=M[col], name=name, mode="lines+markers",
+                                         line=dict(color=color, width=2.2), marker=dict(size=7, line=dict(color=SURFACE, width=2)),
+                                         hovertemplate=f"{name}: %{{y:.1f}}%<extra></extra>"))
+            style_fig(fig, "Returns (%)", height=380, ysuffix="%")
+            show_chart(fig, "h_returns")
+        st.markdown(f'<div class="note">Gross margin looks thin ({M["gross_margin"].min():.0f}–{M["gross_margin"].max():.0f}%) '
+                    'because the gold value is passed on to customers; Titan earns on making charges and diamonds. It slipped '
+                    'in recent years as gold prices and low-margin bullion sales rose (try the “excluding bullion” switch). '
+                    'ROE stays high because the business needs little fixed capital and partly funds stock with gold loans.</div>',
+                    unsafe_allow_html=True)
+
+        section("DuPont analysis: where does ROE come from?",
+                "ROE = net margin × asset turnover × leverage (equity multiplier). Averages of opening & closing balances.")
+        c1, c2 = st.columns([1.5, 1], gap="large")
+        with c1:
+            fig = make_subplots(rows=1, cols=3, subplot_titles=["Net margin (%)", "Asset turnover (x)", "Equity multiplier (x)"],
+                                horizontal_spacing=0.07)
+            for i, (col, color, fmtx) in enumerate([("dupont_margin", GOLD, ".1f"), ("dupont_turnover", BLUE, ".2f"),
+                                                    ("dupont_leverage", AQUA, ".2f")], start=1):
+                fig.add_trace(go.Bar(x=SEL, y=M[col], marker_color=color, showlegend=False,
+                                     hovertemplate=f"%{{x}}: %{{y:{fmtx}}}<extra></extra>"), row=1, col=i)
+            style_fig(fig, None, height=320, legend=False, hovermode="closest")
+            fig.update_annotations(font=dict(color=INK2, size=12))
+            fig.update_xaxes(tickfont=dict(size=9), nticks=5)
+            fig.update_layout(margin=dict(t=40))
+            show_chart(fig, "h_dupont")
+        with c2:
+            d = M[["dupont_margin", "dupont_turnover", "dupont_leverage", "roe"]].copy()
+            d.columns = ["Margin %", "Turnover", "Leverage", "ROE %"]
+            show_table(d, column_config={"Margin %": st.column_config.NumberColumn(format="%.1f"),
+                                         "Turnover": st.column_config.NumberColumn(format="%.2f"),
+                                         "Leverage": st.column_config.NumberColumn(format="%.2f"),
+                                         "ROE %": st.column_config.NumberColumn(format="%.1f")})
+            st.markdown('<div class="note">Margin % × Turnover × Leverage = ROE %</div>', unsafe_allow_html=True)
+        lev_chg = M.loc[LAST, "dupont_leverage"] - M.loc[FIRST, "dupont_leverage"]
+        st.markdown(f'<div class="note">Reading it: net margin moved {pct(M.loc[FIRST, "dupont_margin"])} → '
+                    f'{pct(M.loc[LAST, "dupont_margin"])}, turnover {M.loc[FIRST, "dupont_turnover"]:.2f}x → '
+                    f'{M.loc[LAST, "dupont_turnover"]:.2f}x, and leverage {"rose" if lev_chg > 0 else "fell"} '
+                    f'{M.loc[FIRST, "dupont_leverage"]:.2f}x → {M.loc[LAST, "dupont_leverage"]:.2f}x. Higher leverage lifts ROE '
+                    f'but adds risk — see the bad-case test on page 7.</div>', unsafe_allow_html=True)
+    with t2:
+        health_checks()
+        section("Debt and liquidity", "Can Titan pay its interest and short-term bills?")
+        c1, c2 = st.columns(2, gap="large")
+        with c1:
+            fig = make_subplots(specs=[[{"secondary_y": True}]])
+            fig.add_trace(go.Bar(x=SEL, y=M["debt_equity"], name="Debt ÷ equity (borrowings)", marker_color=BLUE,
+                                 hovertemplate="Borrowings ÷ equity: %{y:.2f}x<extra></extra>"), secondary_y=False)
+            fig.add_trace(go.Bar(x=SEL, y=M["debt_equity_all"], name="incl. gold on loan & leases", marker_color=VIOLET,
+                                 hovertemplate="All debt ÷ equity: %{y:.2f}x<extra></extra>"), secondary_y=False)
+            fig.add_trace(go.Scatter(x=SEL, y=M["interest_coverage"], name="Interest coverage (right)", mode="lines+markers",
+                                     line=dict(color=GOLD, width=2.4), marker=dict(size=7),
+                                     hovertemplate="Interest coverage: %{y:.1f}x<extra></extra>"), secondary_y=True)
+            style_fig(fig, "Leverage vs interest coverage", height=380)
+            fig.update_layout(barmode="group")
+            fig.update_yaxes(ticksuffix="x", secondary_y=False)
+            fig.update_yaxes(ticksuffix="x", showgrid=False, secondary_y=True)
+            show_chart(fig, "h_leverage")
+        with c2:
+            fig = go.Figure()
+            for col, name, color in [("inventory_days", "Inventory days", GOLD), ("receivable_days", "Receivable days", BLUE),
+                                     ("payable_days", "Payable days", AQUA), ("cash_cycle", "Cash cycle", VIOLET)]:
+                fig.add_trace(go.Scatter(x=SEL, y=M[col], name=name, mode="lines+markers", line=dict(color=color, width=2.2),
+                                         marker=dict(size=7, line=dict(color=SURFACE, width=2)),
+                                         hovertemplate=f"{name}: %{{y:.0f}} days<extra></extra>"))
+            style_fig(fig, "Working-capital days", height=380)
+            show_chart(fig, "h_wc")
+        st.markdown(f'<div class="note">Current ratio in {LAST}: {fmt_ratio(M.loc[LAST, "current_ratio"], "x")}. '
+                    'Cash cycle = inventory days + receivable days − payable days. Most of Titan’s cycle is stock; '
+                    'customers pay at once, so receivable days are tiny.</div>', unsafe_allow_html=True)
+    with t3:
+        ratio_tools()
+
+
+# ---------------------------------------------------------------------
+# PAGE 5 (extra charts): balance sheet at a glance, cash without gold loans, statements
+# ---------------------------------------------------------------------
+def bs_extras():
+    section("Balance sheet at a glance", "Pick a year: what Titan owns (left) and how it is funded (right)")
+    by = st.selectbox("Year", SEL[::-1], key="bs_year", format_func=lambda y: FY_LONG.get(y, y))
+    r = M_ALL.loc[by]
+    other_ca = r["current_assets"] - r["inventories"] - r["liquid_funds"] - r["trade_receivables"]
+    other_nca = r["total_assets"] - r["current_assets"] - r["ppe"]
+    other_liab = r["total_assets"] - r["total_equity"] - r["borrowings"] - r["gold_on_loan"] - r["lease_liabilities"] - r["trade_payables"]
+    assets = [("Inventory", r["inventories"], GOLD), ("Cash & investments", r["liquid_funds"], BLUE),
+              ("Receivables", r["trade_receivables"], "#C9505A"), ("Other current assets", other_ca, "#7A6A4F"),
+              ("PPE", r["ppe"], AQUA), ("Other non-current assets", other_nca, VIOLET)]
+    funding = [("Equity", r["total_equity"], GOLD), ("Gold on loan", r["gold_on_loan"], AQUA),
+               ("Borrowings", r["borrowings"], BLUE), ("Lease liabilities", r["lease_liabilities"], VIOLET),
+               ("Trade payables", r["trade_payables"], "#C9505A"), ("Other liabilities", other_liab, "#7A6A4F")]
+    fig = go.Figure()
+    for name, v, color in assets:
+        fig.add_trace(go.Bar(x=["What it owns"], y=[v], name=name, marker_color=color, legendgroup="a",
+                             text=[f"{name} · {v / r['total_assets'] * 100:.0f}%"] if v / r["total_assets"] >= 0.03 else [""],
+                             textposition="inside", insidetextanchor="middle", textfont=dict(color="#FFFFFF", size=11),
+                             hovertemplate=f"{name}: ₹%{{y:,.0f}} cr ({v / r['total_assets'] * 100:.0f}%)<extra></extra>"))
+    for name, v, color in funding:
+        fig.add_trace(go.Bar(x=["How it is funded"], y=[v], name=name, marker_color=color, legendgroup="b", showlegend=False,
+                             text=[f"{name} · {v / r['total_assets'] * 100:.0f}%"] if v / r["total_assets"] >= 0.03 else [""],
+                             textposition="inside", insidetextanchor="middle", textfont=dict(color="#FFFFFF", size=11),
+                             hovertemplate=f"{name}: ₹%{{y:,.0f}} cr ({v / r['total_assets'] * 100:.0f}%)<extra></extra>"))
+    style_fig(fig, f"{FY_LONG.get(by, by)} · total assets {crore(r['total_assets'])}", height=500, legend=False,
+              hovermode="closest")
+    fig.update_layout(barmode="stack", bargap=0.45, uniformtext=dict(minsize=9, mode="show"))
+    show_chart(fig, "bs_glance")
+
+    section("Operating cash flow with and without gold loans",
+            "Titan shows the change in “gold on loan” inside operating cash flow. Taking it out shows the cash the business itself made.")
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=SEL, y=M["cfo"], name="Operating cash flow (as reported)", marker_color=BLUE,
+                         hovertemplate="Reported CFO: ₹%{y:,.0f} cr<extra></extra>"))
+    fig.add_trace(go.Bar(x=SEL, y=M["cfo_ex_gold"], name="CFO without gold-on-loan inflows", marker_color=VIOLET,
+                         hovertemplate="CFO excl. gold loan: ₹%{y:,.0f} cr<extra></extra>"))
+    fig.add_trace(go.Scatter(x=SEL, y=M["pat"], name="Net profit", mode="lines+markers", line=dict(color=GOLD, width=2.4),
+                             marker=dict(size=7), hovertemplate="Net profit: ₹%{y:,.0f} cr<extra></extra>"))
+    style_fig(fig, None, height=380)
+    fig.update_layout(barmode="group")
+    show_chart(fig, "bs_cfo_gold")
+    st.markdown(f'<div class="note">Over {FIRST}–{LAST}: reported CFO {crore(M["cfo"].sum())}, of which gold-on-loan inflows '
+                f'{crore(M["gold_loan_cfo"].sum())}; net profit {crore(M["pat"].sum())}. This is checked on the Red flag page.</div>',
+                unsafe_allow_html=True)
+
+    section("Condensed statements", "₹ crore · consolidated")
+    raw = pd.read_csv(DATA_DIR / "titan_financials.csv")
+    for stmt in ["Balance Sheet", "Cash Flow"]:
+        with st.expander(stmt, expanded=False):
+            part = raw[raw["statement"] == stmt].set_index("label")
+            nice = pd.DataFrame({y: [inr(v) for v in part[y]] for y in SEL}, index=part.index)
+            show_table(nice)
+
+
+# ---------------------------------------------------------------------
+# PAGE 6: RED FLAG CHECK  (maths in redflags.py)
+# ---------------------------------------------------------------------
+STATUS_NUM = {"OK": 0, "Low": 0, "Needs checking": 1, "Warning sign": 2, "n/a": np.nan}
+
+
+def page_flags():
+    page_title(6, "Red flag check", "Forensic screening tests: Beneish M-Score, accruals ratio, CFO to PAT, receivables vs revenue growth")
     st.markdown(
-        """<div class="card"><p>
-        <b>Financial statements:</b> Titan Company Limited Annual Reports for FY2019-20, 2020-21, 2021-22, 2022-23,
-        2023-24, 2024-25 and 2025-26 — consolidated balance sheet, statement of profit and loss, cash-flow statement
-        and the segment-information note. FY2019-20 and FY2020-21 figures are as shown in the 2020-21 report.<br>
-        <b>Share prices:</b> daily NSE prices from Yahoo Finance via the <code>yfinance</code> Python library
-        (refreshed every 15 minutes; live quote every minute). A copy is saved in <code>data/</code> so the dashboard
-        still opens without internet.<br>
-        <b>Shareholding:</b> quarterly shareholding-pattern filings (BSE).<br>
-        <b>Store count:</b> Titan's Q4FY26 business update (3,603 stores incl. 127 Damas stores).<br><br>
-        <b>Notes:</b> “Revenue” = revenue from operations, which includes bullion (gold-bar) sales. Toggle
-        “excluding bullion” in the sidebar to see the core business. Cost of goods sold = materials consumed +
-        purchases of stock-in-trade ± change in inventories. This dashboard is for learning purposes and is not
-        investment advice.</p></div>""",
-        unsafe_allow_html=True,
-    )
+        '<div class="disclaimer">⚖️ <b>How to read this page.</b> These are screening tests used in fraud analytics and '
+        'forensic accounting. A flag is a <b>warning sign that needs checking</b> — it is not proof that anything is wrong, '
+        'and many flags have normal business explanations (fast growth, rising gold prices, new accounting rules). '
+        'Each flag is explained below.</div>', unsafe_allow_html=True)
+
+    with st.expander("⚙️ Adjust the thresholds (the page updates instantly)", expanded=False):
+        c1, c2, c3, c4 = st.columns(4)
+        with c1:
+            cut = st.radio("M-Score warning cut-off", [rf.CUTOFF_WARNING, rf.CUTOFF_GREY], key="rf_cut",
+                           format_func=lambda v: f"{v} ({'Beneish 1999' if v == rf.CUTOFF_WARNING else 'stricter'})")
+        with c2:
+            acc_lim = st.slider("Accruals ratio warning above (%)", 5.0, 20.0, 10.0, 0.5, key="rf_acc")
+        with c3:
+            cfo_lim = st.slider("CFO ÷ PAT needs checking below", 0.5, 1.0, 0.8, 0.05, key="rf_cfo")
+        with c4:
+            gap_lim = st.slider("Receivables growing faster than revenue by more than (pts)", 5.0, 30.0, 10.0, 1.0, key="rf_gap")
+    grey = rf.CUTOFF_GREY if cut == rf.CUTOFF_WARNING else cut
+    fl = rf.red_flags(FIN, acc_lim, cfo_lim, gap_lim).loc[SEL]
+    ben = BEN.loc[[y for y in SEL if y in BEN.index]]
+    zones = ben["M"].map(lambda v: rf.m_zone(v, cut, grey))
+    yb = list(ben.index)
+
+    # ---- summary cards (latest year) ----
+    def card(title, value, status, note):
+        return (f'<div class="flag-card"><div class="f-t">{title}</div><div class="f-v">{value}</div>'
+                f'{badge(status)}<div class="f-n">{note}</div></div>')
+    n_m = int((zones == "Warning sign").sum())
+    n_acc = int((fl["accruals_status"] == "Warning sign").sum())
+    n_cfo = int((fl["cfo_status"] != "OK").sum() - (fl["cfo_status"] == "n/a").sum())
+    n_gap = int((fl["gap_status"] != "OK").sum() - (fl["gap_status"] == "n/a").sum())
+    cols = st.columns(4, gap="medium")
+    cards = [
+        card(f"Beneish M-Score · {LAST}", f"{ben['M'].iloc[-1]:.2f}" if len(ben) else "–", zones.iloc[-1] if len(ben) else "n/a",
+             f"Above {cut} = warning sign. Flagged in {n_m} of {len(ben)} years."),
+        card(f"Accruals ratio · {LAST}", pct(fl.loc[LAST, "accruals_ratio"]), fl.loc[LAST, "accruals_status"],
+             f"(Profit − CFO) ÷ avg. assets. Above {acc_lim:.0f}% in {n_acc} of {len(SEL)} years."),
+        card(f"CFO ÷ PAT · {LAST}", f"{fl.loc[LAST, 'cfo_pat']:.2f}x", fl.loc[LAST, "cfo_status"],
+             f"Below {cfo_lim:.2f} in {n_cfo} of {len(SEL)} years. Whole period: {cum_cfo / cum_pat:.2f}x."),
+        card(f"Receivables vs revenue growth · {LAST}",
+             f"{fl.loc[LAST, 'rec_growth']:+.0f}% vs {fl.loc[LAST, 'rev_growth']:+.0f}%" if not math.isnan(fl.loc[LAST, "rec_growth"]) else "–",
+             fl.loc[LAST, "gap_status"],
+             f"Gap above {gap_lim:.0f} pts in {n_gap} years — but receivables are only {fl.loc[LAST, 'receivable_days']:.0f} days of sales."),
+    ]
+    for c, h in zip(cols, cards):
+        with c:
+            st.markdown(h, unsafe_allow_html=True)
+
+    # ---- flag map ----
+    section("Flag map", "Every test, every year · green = OK, amber = needs checking, red = warning sign")
+    rows = {
+        "Beneish M-Score": [zones.get(y, "n/a") for y in SEL],
+        "Accruals ratio": list(fl["accruals_status"]),
+        "CFO ÷ PAT": list(fl["cfo_status"]),
+        "Receivables vs revenue growth": list(fl["gap_status"]),
+    }
+    texts = {
+        "Beneish M-Score": [f"{ben.loc[y, 'M']:.2f}" if y in ben.index else "–" for y in SEL],
+        "Accruals ratio": [pct(v) for v in fl["accruals_ratio"]],
+        "CFO ÷ PAT": [f"{v:.2f}x" for v in fl["cfo_pat"]],
+        "Receivables vs revenue growth": [("–" if math.isnan(v) else f"{v:+.0f} pts") for v in fl["growth_gap"]],
+    }
+    z = [[STATUS_NUM.get(s, np.nan) for s in rows[k]] for k in rows]
+    fig = go.Figure(go.Heatmap(
+        z=z, x=SEL, y=list(rows.keys()), zmin=0, zmax=2, showscale=False, xgap=3, ygap=3,
+        colorscale=[[0, "rgba(12,163,12,0.55)"], [0.5, "rgba(250,178,25,0.6)"], [1, "rgba(208,59,59,0.7)"]],
+        text=[texts[k] for k in rows], texttemplate="%{text}", textfont=dict(color="#FFFFFF", size=12),
+        customdata=[rows[k] for k in rows], hovertemplate="%{y} · %{x}: %{text}<br>%{customdata}<extra></extra>"))
+    style_fig(fig, None, height=250, legend=False, hovermode="closest")
+    fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)", zeroline=False, tickfont=dict(color=INK2, size=12))
+    fig.update_xaxes(side="top")
+    show_chart(fig, "rf_map")
+
+    t1, t2, t3, t4 = st.tabs(["🧮 Beneish M-Score", "💧 Accruals & cash", "🧾 Receivables", "📝 What we found"])
+    with t1:
+        c1, c2 = st.columns([1.35, 1], gap="large")
+        with c1:
+            fig = go.Figure()
+            top = max(float(ben["M"].max()) + 0.4, cut + 0.6)
+            bottom = min(float(ben["M"].min()) - 0.4, grey - 0.8)
+            fig.add_hrect(y0=cut, y1=top, fillcolor="rgba(208,59,59,0.12)", line_width=0)
+            if grey < cut:
+                fig.add_hrect(y0=grey, y1=cut, fillcolor="rgba(250,178,25,0.10)", line_width=0)
+            fig.add_hrect(y0=bottom, y1=grey, fillcolor="rgba(12,163,12,0.08)", line_width=0)
+            colors = [BAD if zn == "Warning sign" else WARN if zn == "Needs checking" else GOOD for zn in zones]
+            fig.add_trace(go.Scatter(x=yb, y=ben["M"], mode="lines+markers+text", text=[f"{v:.2f}" for v in ben["M"]],
+                                     textposition="top center", textfont=dict(color=INK2, size=11),
+                                     line=dict(color="rgba(237,230,216,0.45)", width=1.6),
+                                     marker=dict(size=12, color=colors, line=dict(color=SURFACE, width=2)),
+                                     customdata=list(zones), hovertemplate="%{x}: M = %{y:.2f}<br>%{customdata}<extra></extra>",
+                                     showlegend=False))
+            fig.add_hline(y=cut, line=dict(color=BAD, width=1.2, dash="dash"),
+                          annotation_text=f"warning cut-off {cut}", annotation_position="top left",
+                          annotation_font=dict(color="#FF8A8A", size=11))
+            style_fig(fig, "Beneish M-Score by year", height=400, legend=False, hovermode="closest")
+            fig.update_yaxes(range=[bottom, top])
+            show_chart(fig, "rf_m")
+        with c2:
+            wy = st.selectbox("Explain the score for", yb[::-1], key="rf_year", format_func=lambda y: FY_LONG.get(y, y))
+            dr = rf.drivers(BEN, wy)
+            fig = go.Figure(go.Bar(
+                x=dr.values, y=list(dr.index), orientation="h",
+                marker_color=[BAD if v > 0 else GOOD for v in dr.values], text=[f"{v:+.2f}" for v in dr.values],
+                textposition="outside", cliponaxis=False, textfont=dict(color=INK2, size=11),
+                customdata=[rf.INDEX_HELP[k][0] for k in dr.index],
+                hovertemplate="%{y} · %{customdata}: %{x:+.2f}<extra></extra>"))
+            style_fig(fig, f"What moved {wy}'s score", height=400, legend=False, hovermode="closest")
+            fig.update_yaxes(autorange="reversed", tickfont=dict(size=12, color=INK2))
+            pad = max(0.15, (dr.max() - dr.min()) * 0.22)
+            fig.update_xaxes(zeroline=True, zerolinecolor="rgba(237,230,216,0.4)",
+                             range=[min(0, dr.min()) - pad, max(0, dr.max()) + pad])
+            show_chart(fig, "rf_drivers")
+            st.markdown(f'<div class="note">Bars show how far each index moves the score away from a company where '
+                        f'nothing changed (M = {rf.NEUTRAL_M:.2f}). Red pushes towards the warning zone. {wy}: '
+                        f'M = {BEN.loc[wy, "M"]:.2f}.</div>', unsafe_allow_html=True)
+        section("The eight indices", "1.00 = no change from last year. TATA is a ratio, not an index.")
+        show_table(ben.rename(columns={"M": "M-Score"}),
+                   column_config={c: st.column_config.NumberColumn(format="%.2f") for c in list(ben.columns[:-1]) + ["M-Score"]})
+        with st.expander("What each index means"):
+            for k, (name, meaning) in rf.INDEX_HELP.items():
+                st.markdown(f"**{k} — {name}** (weight {rf.WEIGHTS[k]:+.3f}): {meaning}")
+            st.markdown("M = −4.84 + 0.920·DSRI + 0.528·GMI + 0.404·AQI + 0.892·SGI + 0.115·DEPI − 0.172·SGAI + "
+                        "4.679·TATA − 0.327·LVGI  (Beneish, 1999). SG&A here = employee cost + other expenses; "
+                        "long-term debt = non-current liabilities.")
+    with t2:
+        c1, c2 = st.columns(2, gap="large")
+        with c1:
+            colors = [BAD if s == "Warning sign" else WARN if s == "Needs checking" else GOOD for s in fl["accruals_status"]]
+            fig = go.Figure(go.Bar(x=SEL, y=fl["accruals_ratio"], marker_color=colors,
+                                   text=[pct(v) for v in fl["accruals_ratio"]], textposition="outside", cliponaxis=False,
+                                   textfont=dict(color=INK2, size=11), hovertemplate="%{x}: %{y:.1f}%<extra></extra>"))
+            fig.add_hline(y=acc_lim, line=dict(color=BAD, width=1.2, dash="dash"), annotation_text=f"warning {acc_lim:.0f}%",
+                          annotation_position="top left", annotation_font=dict(color="#FF8A8A", size=11))
+            fig.add_hline(y=acc_lim / 2, line=dict(color=WARN, width=1, dash="dot"))
+            style_fig(fig, "Accruals ratio (% of average assets)", height=380, legend=False,
+                      ysuffix="%", hovermode="closest")
+            show_chart(fig, "rf_accruals")
+        with c2:
+            cum = pd.DataFrame({"Net profit": M["pat"].cumsum(), "Operating cash flow": M["cfo"].cumsum(),
+                                "CFO without gold-on-loan": M["cfo_ex_gold"].cumsum()})
+            fig = go.Figure()
+            for col, color in zip(cum.columns, [GOLD, BLUE, VIOLET]):
+                fig.add_trace(go.Scatter(x=SEL, y=cum[col], name=col, mode="lines+markers", line=dict(color=color, width=2.4),
+                                         marker=dict(size=7), hovertemplate=f"{col}: ₹%{{y:,.0f}} cr<extra></extra>"))
+            style_fig(fig, f"Running total since {FIRST} (₹ crore)", height=380)
+            show_chart(fig, "rf_cum")
+        fig = go.Figure()
+        fig.add_trace(go.Bar(x=SEL, y=fl["cfo_pat"], name="CFO ÷ PAT (reported)", marker_color=BLUE,
+                             hovertemplate="%{x}: %{y:.2f}x<extra>CFO ÷ PAT</extra>"))
+        fig.add_trace(go.Bar(x=SEL, y=fl["cfo_pat_ex_gold"], name="CFO ÷ PAT without gold-on-loan", marker_color=VIOLET,
+                             hovertemplate="%{x}: %{y:.2f}x<extra>excl. gold loan</extra>"))
+        fig.add_hline(y=1, line=dict(color="rgba(237,230,216,0.45)", width=1))
+        fig.add_hline(y=cfo_lim, line=dict(color=WARN, width=1.2, dash="dash"), annotation_text=f"needs checking below {cfo_lim:.2f}",
+                      annotation_position="bottom left", annotation_font=dict(color=WARN, size=11))
+        style_fig(fig, "CFO to PAT, year by year", height=360, ysuffix="x")
+        fig.update_layout(barmode="group")
+        show_chart(fig, "rf_cfopat")
+        st.markdown(
+            f'<div class="note">Over {FIRST}–{LAST} Titan earned {crore(M["pat"].sum())} of net profit; operating cash flow was '
+            f'{crore(M["cfo"].sum())}, and {crore(M["gold_loan_cfo"].sum())} of that came from borrowing more gold from banks '
+            f'(Titan reports this inside operating cash flow). Inventory grew by {crore(M.loc[LAST, "inventories"] - M.loc[FIRST, "inventories"])} '
+            f'over the same years. So the gap between profit and cash is mostly unsold jewellery funded with gold loans — '
+            f'a <b>warning sign that needs checking</b> (stock levels and valuation), not by itself a sign of fake profits.</div>',
+            unsafe_allow_html=True)
+    with t3:
+        c1, c2 = st.columns([1.35, 1], gap="large")
+        with c1:
+            g = fl.dropna(subset=["rec_growth"])
+            fig = go.Figure()
+            fig.add_trace(go.Bar(x=list(g.index), y=g["rev_growth"], name="Revenue growth", marker_color=GOLD,
+                                 hovertemplate="Revenue: %{y:+.1f}%<extra></extra>"))
+            fig.add_trace(go.Bar(x=list(g.index), y=g["rec_growth"], name="Receivables growth",
+                                 marker_color=[BAD if s == "Warning sign" else WARN if s == "Needs checking" else BLUE
+                                               for s in g["gap_status"]],
+                                 hovertemplate="Receivables: %{y:+.1f}%<extra></extra>"))
+            style_fig(fig, "Receivables growth vs revenue growth (%)", height=380, ysuffix="%")
+            fig.update_layout(barmode="group")
+            show_chart(fig, "rf_rec")
+        with c2:
+            fig = go.Figure(go.Scatter(x=SEL, y=fl["receivable_days"], mode="lines+markers+text",
+                                       text=[f"{v:.1f}" for v in fl["receivable_days"]], textposition="top center",
+                                       textfont=dict(color=INK2, size=11), line=dict(color=BLUE, width=2.4),
+                                       marker=dict(size=8), hovertemplate="%{x}: %{y:.1f} days<extra></extra>"))
+            style_fig(fig, "Receivable days (materiality check)", height=380, legend=False, hovermode="closest")
+            fig.update_yaxes(range=[0, max(15, float(fl["receivable_days"].max()) * 1.4)])
+            show_chart(fig, "rf_recdays")
+        st.markdown('<div class="note">Bars in amber/red = receivables grew faster than revenue by more than the limit. '
+                    'But Titan’s customers pay at the counter: receivables are only a few days of sales (mostly franchisees '
+                    'and corporate orders), so even a 50% jump is small in rupees. This test matters much more for companies '
+                    'that sell on credit.</div>', unsafe_allow_html=True)
+        section("Extra check for a jeweller: inventory growth vs revenue growth")
+        g = fl.dropna(subset=["inv_growth"])
+        fig = go.Figure()
+        fig.add_trace(go.Bar(x=list(g.index), y=g["rev_growth"], name="Revenue growth", marker_color=GOLD,
+                             hovertemplate="Revenue: %{y:+.1f}%<extra></extra>"))
+        fig.add_trace(go.Bar(x=list(g.index), y=g["inv_growth"], name="Inventory growth", marker_color=VIOLET,
+                             hovertemplate="Inventory: %{y:+.1f}%<extra></extra>"))
+        style_fig(fig, None, height=320, ysuffix="%")
+        fig.update_layout(barmode="group")
+        show_chart(fig, "rf_inv")
+    with t4:
+        warn_years = [y for y in yb if zones[y] == "Warning sign"]
+        drivers_txt = []
+        for y in warn_years:
+            top2 = rf.drivers(BEN, y).head(2)
+            drivers_txt.append(f"{y} ({', '.join(top2.index)})")
+        acc_years = [y for y in SEL if fl.loc[y, "accruals_status"] == "Warning sign"]
+        edge = [f"{y} ({ben.loc[y, 'M']:.3f})" for y in yb if abs(ben.loc[y, "M"] - cut) < 0.05]
+        edge_txt = (f" Borderline years sit within 0.05 of the cut-off: {', '.join(edge)} — "
+                    f"a tiny change in one number would move them across the line." if edge else "")
+        st.markdown(
+            f"""<div class="final-view"><h3>What the red-flag tests tell us</h3>
+            <p><b>1. Beneish M-Score:</b> above the {cut} cut-off in {len(warn_years)} of {len(yb)} years
+            ({', '.join(drivers_txt) or 'none'}; the biggest drivers are in brackets). The usual drivers are <b>TATA</b>
+            (profit not backed by operating cash) and <b>SGI</b> (fast sales growth). Two jumps have known one-off causes:
+            <b>FY20 AQI</b> rises because the new lease rule (Ind AS 116) added right-of-use assets, and
+            <b>FY24 LVGI</b> rises because the CaratLane buy-out was funded with debt. The margin (GMI) and depreciation
+            (DEPI) indices stay close to 1 in most years; the receivables index (DSRI) moves around, but receivables are tiny.
+            <b>Needs checking, not a conclusion.</b>{edge_txt}</p>
+            <p><b>2. Accruals ratio:</b> warning sign in {len(acc_years)} years ({', '.join(acc_years) or 'none'}).
+            These are the years when jewellery stock was built up fastest.</p>
+            <p><b>3. CFO to PAT:</b> {cum_cfo / cum_pat:.2f}x over {FIRST}–{LAST}. Without gold-on-loan inflows it is
+            about {M['cfo_ex_gold'].sum() / cum_pat:.2f}x — the business has reinvested almost all its profit in inventory.</p>
+            <p><b>4. Receivables vs revenue:</b> receivables sometimes grow faster than sales, but they are only about
+            {fl['receivable_days'].mean():.0f} days of sales on average, so this is low risk for a cash retailer.</p>
+            <p><b>What we would check next:</b> the auditor's report (FY26: unmodified opinion; key audit matters were revenue,
+            physical existence of inventory, and the Damas acquisition), how inventory is valued and verified, the
+            terms and cost of gold on loan, related-party transactions with Tata group companies, and contingent liabilities.</p>
+            <p class="note">The Beneish model was built on US companies in 1982–1992. A fast-growing, stock-heavy jeweller will
+            often score higher without anything being wrong, so we read it together with the other tests.</p></div>""",
+            unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------------
+# PAGE 7: FORECAST STUDIO  (scenario forecast + bad case)
+# ---------------------------------------------------------------------
+BC_KEYS = {"shock": "bc_shock", "recovery": "bc_recovery", "margin_cut": "bc_margin_cut",
+           "margin_back": "bc_margin_back", "rate_up": "bc_rate_up", "inv_days_up": "bc_inv_days"}
+
+
+def _reset_bad_case():
+    for k, key in BC_KEYS.items():
+        st.session_state[key] = float(fc.BAD_CASE[k])
+
+
+if "bc_shock" not in st.session_state:
+    _reset_bad_case()
+
+
+def bad_case_studio():
+    st.markdown(
+        f"""<div class="sc-hero"><h2>⚠️ Bad case — stress test</h2>
+        <p>What happens to profit, interest cover and debt if a bad year hits Titan in {fc.future_years(YEARS[-1], 1)[0]}?
+        This is how a bank's credit team looks at a borrower. {fc.BAD_CASE_NOTES}</p></div>""",
+        unsafe_allow_html=True)
+    b = STRESS_BASE
+    c = st.columns(6)
+    with c[0]:
+        st.slider("Revenue change in the bad year (%)", -60.0, 0.0, step=1.0, key="bc_shock")
+    with c[1]:
+        st.slider("EBITDA margin squeeze (pts)", 0.0, 6.0, step=0.25, key="bc_margin_cut",
+                  help=f"{YEARS[-1]} margin on core revenue: {b['ebitda_margin']:.1f}%")
+    with c[2]:
+        st.slider("Interest rate rise (pts)", 0.0, 5.0, step=0.25, key="bc_rate_up",
+                  help=f"{YEARS[-1]} average cost of debt (incl. gold on loan & leases): {b['rate']:.1f}%")
+    with c[3]:
+        st.slider("Extra inventory days", 0.0, 90.0, step=5.0, key="bc_inv_days",
+                  help=f"{YEARS[-1]}: {b['inv_days']:.0f} days. Extra stock is funded with extra debt.")
+    with c[4]:
+        st.slider("Growth after the bad year (%)", 0.0, 20.0, step=1.0, key="bc_recovery")
+    with c[5]:
+        st.slider("Margin recovers by (pts / yr)", 0.0, 1.5, step=0.25, key="bc_margin_back")
+    c1, c2 = st.columns([1, 4])
+    with c1:
+        try:
+            st.button("↺ Reset bad case", key="bc_reset_btn", on_click=_reset_bad_case, width="stretch")
+        except TypeError:   # older Streamlit versions
+            st.button("↺ Reset bad case", key="bc_reset_btn", on_click=_reset_bad_case, use_container_width=True)
+    with c2:
+        n = st.slider("Years to show", 1, 5, 5, key="bc_years")
+
+    ss = st.session_state
+    base_p = fc.SCENARIOS["Base"]
+    basec = fc.base_case(b, n, base_p["growth"], base_p["fade"], base_p["ebitda"], tax=base_p["tax"],
+                         payout=base_p["payout"], shares_cr=SHARES_OUTSTANDING_CR, last_fy=YEARS[-1])
+    bad = fc.bad_case(b, n, ss.bc_shock, ss.bc_recovery, ss.bc_margin_cut, ss.bc_margin_back, ss.bc_rate_up,
+                      ss.bc_inv_days, tax=base_p["tax"], payout=base_p["payout"], shares_cr=SHARES_OUTSTANDING_CR,
+                      last_fy=YEARS[-1])
+    brk = fc.breaking_point(b, ss.bc_margin_cut, ss.bc_rate_up, ss.bc_inv_days, tax=base_p["tax"])
+    y1 = bad.index[0]
+    icr1, de1 = float(bad.loc[y1, "icr"]), float(bad.loc[y1, "debt_ebitda"])
+    icr_status = "Safe" if icr1 >= fc.ICR_SAFE else "Watch" if icr1 >= fc.ICR_WATCH else "Stress"
+    de_status = "Safe" if de1 <= fc.DEBT_EBITDA_SAFE else "Watch" if de1 <= fc.DEBT_EBITDA_WATCH else "Stress"
+    pat_chg = (bad.loc[y1, "pat"] / basec.loc[y1, "pat"] - 1) * 100
+    kpi_row([
+        kpi(f"Net profit · {y1}E bad case", crore(bad.loc[y1, "pat"]),
+            note=f"{pat_chg:+.0f}% vs base case ({crore(basec.loc[y1, 'pat'])}); {YEARS[-1]} actual {crore(FIN.iloc[-1]['pat'])}"),
+        kpi(f"Interest coverage · {y1}E", f"{icr1:.1f}x", note=f"{icr_status} · base case {basec.loc[y1, 'icr']:.1f}x · "
+                                                             f"{YEARS[-1]} actual {M_ALL.iloc[-1]['interest_coverage']:.1f}x"),
+        kpi(f"Debt ÷ EBITDA · {y1}E", f"{de1:.1f}x", note=f"{de_status} · base case {basec.loc[y1, 'debt_ebitda']:.1f}x"),
+        kpi(f"Debt ÷ equity · {y1}E", f"{bad.loc[y1, 'debt_equity']:.2f}x", note="Borrowings + gold on loan + leases"),
+        kpi("Breaking point · revenue fall", f"−{abs(brk):.0f}%" if brk else "> 90%",
+            note="Fall in first-year revenue that pushes interest cover down to 1.5x (with your other shocks)"),
+    ])
+
+    c1, c2 = st.columns(2, gap="large")
+    with c1:
+        fig = go.Figure()
+        fig.add_trace(go.Bar(x=YEARS[-4:], y=FIN["pat"].iloc[-4:], name="Actual", marker_color=GOLD,
+                             hovertemplate="%{x}: ₹%{y:,.0f} cr<extra>Actual</extra>"))
+        fig.add_trace(go.Bar(x=list(basec.index), y=basec["pat"], name="Base case", marker_color="rgba(212,175,55,0.45)",
+                             marker_pattern=dict(shape="/", fgcolor=SURFACE, solidity=0.3),
+                             hovertemplate="%{x}E: ₹%{y:,.0f} cr<extra>Base case</extra>"))
+        fig.add_trace(go.Bar(x=list(bad.index), y=bad["pat"], name="Bad case", marker_color=BAD,
+                             hovertemplate="%{x}E: ₹%{y:,.0f} cr<extra>Bad case</extra>"))
+        style_fig(fig, "Net profit: base case vs bad case (₹ crore)", height=380, hovermode="closest")
+        fig.update_layout(barmode="group")
+        fig.update_xaxes(categoryorder="array", categoryarray=YEARS[-4:] + list(bad.index))
+        show_chart(fig, "bc_pat")
+    with c2:
+        fig = go.Figure()
+        hist_icr = M_ALL["interest_coverage"].iloc[-4:]
+        top = max(float(basec["icr"].replace(np.inf, np.nan).max()), float(hist_icr.max()), 8) * 1.1
+        fig.add_hrect(y0=fc.ICR_SAFE, y1=top, fillcolor="rgba(12,163,12,0.08)", line_width=0)
+        fig.add_hrect(y0=fc.ICR_WATCH, y1=fc.ICR_SAFE, fillcolor="rgba(250,178,25,0.10)", line_width=0)
+        fig.add_hrect(y0=min(0, float(bad["icr"].min()) - 0.5), y1=fc.ICR_WATCH, fillcolor="rgba(208,59,59,0.12)", line_width=0)
+        hist_icr = M_ALL["interest_coverage"].iloc[-4:]
+        fig.add_trace(go.Scatter(x=list(hist_icr.index), y=hist_icr, name="Actual", mode="lines+markers",
+                                 line=dict(color=GOLD, width=2.4), marker=dict(size=8),
+                                 hovertemplate="%{x}: %{y:.1f}x<extra>Actual</extra>"))
+        fig.add_trace(go.Scatter(x=[YEARS[-1]] + list(basec.index), y=[hist_icr.iloc[-1]] + list(basec["icr"]), name="Base case",
+                                 mode="lines+markers", line=dict(color=ACCENT, width=2, dash="dash"),
+                                 hovertemplate="%{x}: %{y:.1f}x<extra>Base case</extra>"))
+        fig.add_trace(go.Scatter(x=[YEARS[-1]] + list(bad.index), y=[hist_icr.iloc[-1]] + list(bad["icr"]), name="Bad case",
+                                 mode="lines+markers", line=dict(color=BAD, width=2.6), marker=dict(size=8),
+                                 hovertemplate="%{x}: %{y:.1f}x<extra>Bad case</extra>"))
+        style_fig(fig, "Interest coverage (EBIT ÷ interest)", height=380, ysuffix="x")
+        fig.update_yaxes(range=[min(0, float(bad["icr"].min()) - 0.5), top])
+        fig.update_xaxes(categoryorder="array", categoryarray=list(hist_icr.index) + list(bad.index))
+        show_chart(fig, "bc_icr")
+    st.markdown('<div class="note">Green zone ≥ 3x = comfortable · amber 1.5–3x = watch · red below 1.5x = stress '
+                '(typical bank rules of thumb).</div>', unsafe_allow_html=True)
+
+    c1, c2 = st.columns([1.4, 1], gap="large")
+    with c1:
+        tbl = pd.DataFrame({
+            "Revenue growth": [f"{v:+.0f}%" for v in bad["growth"]],
+            "Revenue (₹ cr)": [inr(v) for v in bad["revenue"]],
+            "EBITDA margin": [f"{v:.1f}%" for v in bad["ebitda_margin"]],
+            "EBITDA (₹ cr)": [inr(v) for v in bad["ebitda"]],
+            "Debt (₹ cr)": [inr(v) for v in bad["debt"]],
+            "Interest (₹ cr)": [inr(v) for v in bad["interest"]],
+            "Net profit (₹ cr)": [inr(v) for v in bad["pat"]],
+            "EPS (₹)": [f"{v:.1f}" for v in bad["eps"]],
+            "Interest cover": [f"{v:.1f}x" for v in bad["icr"]],
+            "Debt ÷ EBITDA": [f"{v:.1f}x" for v in bad["debt_ebitda"]],
+        }, index=[f"{y}E" for y in bad.index]).T
+        section("Bad-case table", "E = estimate")
+        show_table(tbl)
+    with c2:
+        fy21 = M_ALL.loc["FY21"] if "FY21" in M_ALL.index else None
+        verdict = ("Titan can carry this shock: profit falls but interest stays well covered." if icr_status == "Safe" else
+                   "Titan stays able to pay interest, but lenders would watch closely." if icr_status == "Watch" else
+                   "This shock would put real strain on Titan's ability to pay interest.")
+        hist = ""
+        if fy21 is not None:
+            hist = (f"<p><b>Reality check — COVID year FY21:</b> revenue {fy21['revenue_growth']:+.0f}%, net profit "
+                    f"{fy21['pat_growth']:+.0f}%, interest cover {fy21['interest_coverage']:.1f}x. Your bad case cuts "
+                    f"profit by {abs(pat_chg):.0f}% versus the base case in {y1}.</p>")
+        st.markdown(
+            f"""<div class="card"><h4>Lender's view: {badge(icr_status)}</h4>
+            <p>{verdict}</p>{hist}
+            <p class="note">Model: the bad year's revenue and margin set EBITDA; other income and depreciation stay at
+            {YEARS[-1]} levels; debt = {YEARS[-1]} borrowings + gold on loan + leases ({crore(b['debt'])}) plus the cash
+            locked in extra stock; interest = debt × ({b['rate']:.1f}% + your rate rise). Gold on loan is backed by gold
+            the company holds, which makes it safer than ordinary debt.</p></div>""",
+            unsafe_allow_html=True)
+
+
+def page_forecast():
+    page_title(7, "Forecast studio", f"Scenario forecast, bad-case stress test and statistical trend · {fc.future_years(YEARS[-1], 1)[0]} onwards")
+    t1, t2 = st.tabs(["🔮 Scenario forecast & trend", "⚠️ Bad case (stress test)"])
+    with t1:
+        forecast_scenarios()
+    with t2:
+        bad_case_studio()
+
+
+# ---------------------------------------------------------------------
+# PAGE 8: SOURCE REGISTER
+# ---------------------------------------------------------------------
+def page_sources():
+    page_title(8, "Source register", "Where every number comes from, how we checked it, and the raw data")
+    _cc = pd.read_csv(DATA_DIR / "crosscheck.csv")
+    _filled = int(pd.to_numeric(_cc["screener"], errors="coerce").notna().sum())
+    cc_years = " and ".join(sorted(_cc["year"].unique()))
+    cc_line = (f"{cc_years} compared line by line with Screener.in (table below)." if _filled == len(_cc) else
+               f"{cc_years} are being compared line by line with Screener.in ({_filled} of {len(_cc)} values done, table below).")
+    st.markdown(
+        f"""<div class="card"><h4>How the data was collected</h4><ul>
+        <li><b>Scope:</b> {len(YEARS)} financial years ({YEARS[0]}–{YEARS[-1]}), <b>consolidated</b> statements, in <b>₹ crore</b>
+        (annual reports print ₹ lakhs up to FY2020-21: lakhs ÷ 100 = crore).</li>
+        <li><b>Primary source:</b> Titan's annual reports — consolidated balance sheet, profit and loss, cash flow and the
+        segment note. Each year comes from that year's report; FY17 and FY18 come from the 2017-18 report, FY19 from the
+        previous-year column of the 2019-20 report.</li>
+        <li><b>Cross-check:</b> {cc_line}</li>
+        <li><b>Arithmetic checks:</b> the dashboard re-adds every statement (revenue − costs = profit, segments = total, etc.).</li>
+        <li><b>Adjustments:</b> FY17/FY18 revenue is net of excise duty (pre-GST); segment profit is before exceptional items;
+        bullion (gold-bar) sales are shown separately so they can be removed.</li></ul></div>""",
+        unsafe_allow_html=True)
+
+    section("Source register", "One row per source · click a link to open the document")
+    reg = pd.read_csv(DATA_DIR / "source_register.csv").fillna("")
+    body = "".join(
+        f"<tr><td><b>{r.id}</b></td><td>{r.item}</td><td>{r.years}</td>"
+        f"<td>{r.source}<div class='reg-sub'>{r.section}</div></td><td>{r.page}</td>"
+        f"<td>{r.how_used}</td><td><a href='{r.link}' target='_blank'>open ↗</a></td></tr>"
+        for r in reg.itertuples())
+    st.markdown(
+        "<div class='reg-wrap'><table class='reg'><thead><tr><th>ID</th><th>Data items</th><th>Years</th>"
+        "<th>Source · statement / note</th><th>Page</th><th>Notes</th><th>Link</th></tr></thead>"
+        f"<tbody>{body}</tbody></table></div>", unsafe_allow_html=True)
+
+    section("Cross-check with Screener.in", "Annual report value vs Screener (consolidated) · type Screener's numbers into data/crosscheck.csv")
+    cc = pd.read_csv(DATA_DIR / "crosscheck.csv")
+    cc["screener"] = pd.to_numeric(cc["screener"], errors="coerce")
+    cc["difference"] = cc["screener"] - cc["annual_report"]
+    cc["diff_pct"] = cc["difference"] / cc["annual_report"].abs() * 100
+
+    def cc_status(r):
+        if pd.isna(r["screener"]):
+            return "⏳ pending"
+        return "✅ match" if abs(r["difference"]) <= max(2, abs(r["annual_report"]) * 0.005) else "🔍 explain"
+    cc["status"] = cc.apply(cc_status, axis=1)
+    done = int((cc["status"] != "⏳ pending").sum())
+
+    def num(v, d=2, suffix=""):
+        return "—" if pd.isna(v) else f"{v:,.{d}f}{suffix}"
+    view = pd.DataFrame({
+        "Year": cc["year"], "Item": cc["item"],
+        "Annual report": [num(v, 2 if k == "eps" else 0) for v, k in zip(cc["annual_report"], cc["key"])],
+        "Screener.in": [num(v, 2 if k == "eps" else 0) for v, k in zip(cc["screener"], cc["key"])],
+        "Difference": [num(v) for v in cc["difference"]], "Diff %": [num(v, 2, "%") for v in cc["diff_pct"]],
+        "Status": cc["status"]})
+    show_table(view, hide_index=True)
+    st.markdown(f'<div class="note">{done} of {len(cc)} values cross-checked. Small differences are normal: Screener '
+                'sometimes groups lines differently (e.g. other income, or equity with/without minority interest).</div>',
+                unsafe_allow_html=True)
+
+    with st.expander("📐 Definitions and formulas used on this dashboard"):
+        st.markdown(
+            "- **Revenue** = revenue from operations (includes bullion sales; FY17–18 net of excise duty)\n"
+            "- **Cost of goods sold** = materials consumed + purchases of stock-in-trade ± change in inventories\n"
+            "- **EBITDA** = revenue − cost of goods − employee cost − other expenses\n"
+            "- **EBIT** = profit before tax + finance cost + exceptional items\n"
+            "- **ROE** = net profit ÷ average total equity · **ROCE** = EBIT ÷ average (equity + borrowings + gold on loan + leases)\n"
+            "- **Debt** (for leverage & stress test) = borrowings + gold on loan + lease liabilities\n"
+            "- **Inventory days** = inventory ÷ cost of goods × 365 · **Receivable days** = receivables ÷ revenue × 365\n"
+            "- **Free cash flow** = operating cash flow − capex\n"
+            "- **Accruals ratio** = (net profit − CFO) ÷ average total assets\n"
+            "- **Beneish M-Score** = −4.84 + 0.920·DSRI + 0.528·GMI + 0.404·AQI + 0.892·SGI + 0.115·DEPI − 0.172·SGAI + 4.679·TATA − 0.327·LVGI\n"
+            "- **CAGR** = (last ÷ first)^(1 ÷ years) − 1")
+
+    sources_data()
+
+    xlsx = DATA_DIR / "Titan_Financials_FY17_FY26.xlsx"
+    if xlsx.exists():
+        st.download_button("⬇️ Download the full data file (Excel, with Sources sheet)", xlsx.read_bytes(), xlsx.name,
+                           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="xlsx_dl")
+
+    section("How we used AI")
+    st.markdown(
+        f"""<div class="card"><p>We used an AI assistant (Claude) to help write the Python code for this dashboard and to
+        speed up locating line items in the annual-report PDFs. Every number is tied to the annual-report page listed in
+        the source register, the statements are re-added automatically (data checks above), and the cross-check against
+        Screener.in covers {cc_years}. The analysis, interpretation and final view were reviewed by the team.</p></div>""",
+        unsafe_allow_html=True)
+
+
+# =====================================================================
+# SECTION 9: NAVIGATION - the 8 required pages + extras, then run the chosen page
+# =====================================================================
+PAGES = {
+    "Dashboard (8 pages)": [
+        st.Page(page_brief, title="1 · Company brief", icon="🏛️", url_path="company-brief", default=True),
+        st.Page(page_cockpit, title="2 · Summary cockpit", icon="🧭", url_path="summary-cockpit"),
+        st.Page(page_perf, title="3 · 10-year performance", icon="📈", url_path="ten-year-performance"),
+        st.Page(page_health, title="4 · Profitability & health", icon="🩺", url_path="profitability-health"),
+        st.Page(page_bs, title="5 · Balance sheet & cash flow", icon="🏦", url_path="balance-sheet-cash-flow"),
+        st.Page(page_flags, title="6 · Red flag check", icon="🚩", url_path="red-flag-check"),
+        st.Page(page_forecast, title="7 · Forecast studio", icon="🔮", url_path="forecast-studio"),
+        st.Page(page_sources, title="8 · Source register", icon="📚", url_path="source-register"),
+    ],
+    "Extras": [
+        st.Page(page_price, title="Live share price", icon="💹", url_path="share-price"),
+        st.Page(page_bot, title="Ask TitanBot", icon="💬", url_path="titanbot"),
+        st.Page(page_why, title="Why Titan", icon="✨", url_path="why-titan"),
+    ],
+}
+
+nav = st.navigation(PAGES)
+render_header()
+nav.run()

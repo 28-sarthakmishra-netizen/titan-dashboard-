@@ -1,75 +1,55 @@
-# Titan Company Limited — Financial Insights Dashboard (Python)
+# Titan Company Limited — Live Financial Dashboard (FY2017–FY2026)
 
-Python mein bana ek interactive dashboard: **Streamlit** (web app) + **Plotly** (charts) + **yfinance** (live NSE share price).
-Saare financial numbers Titan ki **Annual Reports FY2019-20 se FY2025-26** (consolidated statements + segment notes) se liye gaye hain.
+A Streamlit dashboard on Titan Company Limited (NSE: TITAN, BSE: 500114), built for the Financial Insights team project.
+Ten years of consolidated financials (₹ crore) from Titan's annual reports, a red-flag check, a forecast studio with a
+bad-case stress test, and a full source register.
 
----
+**Live app:** https://titan-sarthak.streamlit.app
 
-## 1. Chalane ka sabse aasaan tarika
+## The 8 pages (as required by the brief)
 
-**Windows:** folder kholo aur `run_dashboard.bat` par double-click karo.
-**Mac:** `run_dashboard.command` par double-click karo (pehli baar right-click → Open).
+| # | Page | What it shows | Code |
+|---|------|---------------|------|
+| 1 | Company brief | Business, brands, key facts, shareholding, milestones, why we chose Titan | `page_brief()` |
+| 2 | Summary cockpit | Verdict, 12 KPIs, 10-year mini charts, traffic-light signals, final view | `page_cockpit()` |
+| 3 | 10-year performance | Growth, CAGR windows, P&L charts, waterfall, segments, 10-year table | `page_perf()` |
+| 4 | Profitability & health | Margins, ROE/ROCE, DuPont, health score, leverage, working capital, ratio explorer | `page_health()` |
+| 5 | Balance sheet & cash flow | Funding mix, balance sheet at a glance, cash flows, CFO with/without gold loans | `page_bs()` |
+| 6 | Red flag check | Beneish M-Score, accruals ratio, CFO ÷ PAT, receivables vs revenue growth | `page_flags()` + `redflags.py` |
+| 7 | Forecast studio | Bear/Base/Bull scenarios, sensitivity, trend regression, **bad-case stress test** | `page_forecast()` + `forecast.py` |
+| 8 | Source register | Source for every number, Screener cross-check, automatic data checks, downloads | `page_sources()` |
 
-Pehli baar libraries install hongi (1-2 minute), phir browser mein dashboard khul jayega (`http://localhost:8501`).
-Black window ko khula rehne do — band karoge to dashboard band ho jayega.
+Extras: live share price (Yahoo Finance), TitanBot chatbot (English/Hinglish, `chatbot.py`), "Why Titan" showcase (`showcase.py`).
 
-## 2. Terminal / VS Code se chalana
+## Run it on your laptop
 
-Is folder mein terminal kholo (VS Code: *File → Open Folder* → *Terminal → New Terminal*) aur ye do commands chalao:
-
-```bash
+```
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-> `pip` na chale to `python -m pip install -r requirements.txt` try karo (Mac par `python3`).
-> `streamlit` command na mile to `python -m streamlit run app.py` chalao.
+Or double-click `run_dashboard.bat` (Windows) / `run_dashboard.command` (Mac).
 
-Python 3.9 ya usse naya chahiye. Check: `python --version`.
+## Files
 
-## 3. Dashboard mein kya hai
+| File | What it is |
+|------|------------|
+| `app.py` | The dashboard: settings (Section 1), styling, data loading, ratios, pages (Section 8), navigation (Section 9) |
+| `redflags.py` | Beneish M-Score and the other red-flag tests |
+| `forecast.py` | Scenario forecast, bad-case stress test, trend regression |
+| `chatbot.py` | TitanBot — rule-based, no API key needed |
+| `showcase.py` | Product drawings and facts for the "Why Titan" page |
+| `data/titan_financials.csv` | P&L, balance sheet, cash flow, FY17–FY26 (₹ crore) |
+| `data/titan_segments.csv` | Segment revenue and profit |
+| `data/titan_shareholding.csv` | Shareholding pattern |
+| `data/source_register.csv` | Where every number came from (shown on page 8) |
+| `data/crosscheck.csv` | Screener.in cross-check — type Screener's values in the `screener` column |
+| `data/Titan_Financials_FY17_FY26.xlsx` | The submission data file: all data, ratios and red flags as Excel formulas, checks, and a Sources sheet |
 
-| Tab | Kya dikhata hai |
-|---|---|
-| 🏛️ Overview | "Titan profitable hai ya nahi?" ka verdict, key numbers, company profile, revenue mix, shareholding, milestones |
-| 💬 Ask TitanBot | Chatbot — English ya Hinglish mein sawaal likho ("FY24 kaisa raha?", "compare FY22 vs FY26", "debt kitna hai?"), jawab chart ke saath |
-| ✨ Why Titan | Titan ke USP: animated product drawings (Edge, Ceramic, Mechanical, Raga, Tanishq…), flip cards, "kitni patli hai" scale, quick facts, innovation timeline |
-| 📈 Share Price (Live) | Live NSE price (har minute refresh), candlestick/line chart, 50/200-day average, Nifty 50 se comparison, har saal ka P/E, monthly returns heat-map, "agar maine invest kiya hota" calculator |
-| 💰 P&L | Revenue, profit, margins, growth, revenue → profit waterfall, common-size P&L |
-| 💎 Segments | Jewellery / Watches / EyeCare / Others ka revenue, profit, margin, brands |
-| 🏦 Balance Sheet & Cash | Equity, borrowings, gold on loan, inventory, cash flows, free cash flow, dividend |
-| 🩺 Ratios & Health Check | 10-point health score, ratio explorer, do saal compare karo, saare ratios ki table |
-| 🔮 Forecast | FY27–FY31 ka forecast: Bear/Base/Bull scenario + sliders (growth, margin, tax, payout), Bear–Bull range, EPS, share-value calculator, sensitivity grid, statistical trend forecast (80% range) |
-| 📚 Data & Sources | Raw data, CSV download, automatic data checks, sources |
+## Notes
 
-**Sidebar controls:** year range slider, "revenue excluding bullion" toggle, live price refresh button.
-
-## 4. Changes kaise karein
-
-* **Numbers badalne hain?** `data/` folder ki CSV files Excel mein kholo:
-  * `titan_financials.csv` – P&L, balance sheet, cash flow
-  * `titan_segments.csv` – segment revenue & profit
-  * `titan_shareholding.csv` – shareholding pattern
-* **Naya saal (FY27) add karna hai?** Har CSV mein ek naya column `FY27` jodo — dashboard khud pick kar lega.
-* **Apna naam / colours badalne hain?** `app.py` kholo → **SECTION 1: SETTINGS** (top par).
-* **Koi chart badalna hai?** `app.py` mein chart ka title search karo (jaise `"Net profit after tax"`) — har chart ka chhota block wahin hai.
-* **TitanBot ko naye shabd sikhane hain?** `chatbot.py` kholo → `KEYWORDS` list mein shabd jodo (jaise `"kamai"` → revenue).
-* **Why Titan tab ke cards / facts badalne hain?** `showcase.py` kholo → `CARDS`, `STATS`, `TIMELINE` lists.
-* **Forecast ke Bear / Base / Bull assumptions badalne hain?** `forecast.py` kholo → `SCENARIOS`.
-* `app.py` save karte hi browser mein dashboard apne aap refresh ho jata hai.
-
-**Files ka matlab:** `app.py` = poora dashboard · `chatbot.py` = TitanBot ka dimaag · `showcase.py` = Why Titan tab ki drawings aur facts · `forecast.py` = forecast ka maths · `data/` = annual report ke numbers.
-
-## 5. Agar kuch problem aaye
-
-* **Share price nahi dikh raha:** internet check karo, sidebar mein *Refresh prices now* dabao. Yahoo kabhi-kabhi kuch der ke liye rok deta hai — thodi der baad try karo. Ek baar price aa gaya to `data/` mein copy save ho jati hai, phir bina internet ke bhi chart dikhega.
-* **`ModuleNotFoundError`:** `pip install -r requirements.txt` dobara chalao.
-* **Port busy:** `streamlit run app.py --server.port 8502`
-
-## 6. Notes
-
-* Saare amounts **₹ crore, consolidated** hain.
-* "Revenue from operations" mein bullion (gold bar) sales bhi shamil hain (FY26 mein ₹10,568 cr) — sidebar toggle se core business dekh sakte ho.
-* Share prices: Yahoo Finance (NSE: TITAN). Shareholding: BSE filings. Store count: Titan Q4FY26 business update.
-* Forecast sirf model ke andaaze hain (assumptions pe based) — pakke numbers nahi.
-* Sirf academic use ke liye — investment advice nahi.
+* Annual reports up to FY2020-21 are in ₹ lakhs; lakhs ÷ 100 = crore.
+* FY17–FY18 revenue is net of excise duty (pre-GST). Segment profit is before exceptional items.
+* Titan reports the change in "gold on loan" inside operating cash flow; the dashboard shows CFO with and without it.
+* Red-flag results are screening signals — a "warning sign" or "needs checking", never a conclusion.
+* For academic use only. Not investment advice.
