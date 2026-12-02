@@ -914,7 +914,7 @@ class TitanBot:
             f"- **Receivables** are only ~{t['receivable_days'].mean():.0f} days of sales, so that test is low risk.\n"
             f"- The auditor (B S R & Co.) gave an **unmodified opinion** for FY26.\n\n"
             f"So the main thing that **needs checking** is cash tied up in jewellery inventory. "
-            f"Details on page 6 (Red flag check).",
+            f"Details in the **Red Flags** tab.",
             f"Kisi company ko fraud nahi keh sakte — red-flag tests sirf **warning signs** dikhate hain jinhe **check karna "
             f"chahiye**. Titan ({self.years[0]}–{last}) ke liye:\n\n"
             f"- **Beneish M-Score** −1.78 se upar **{len(b)} mein se {len(warn)} saal** ({', '.join(warn) or 'koi nahi'}) — "
@@ -923,7 +923,7 @@ class TitanBot:
             f"- **CFO ÷ PAT** poore period ka: **{conv:.2f}x** — aur gold loan hata dein to **{ex_hi}**.\n"
             f"- **Receivables** sirf ~{t['receivable_days'].mean():.0f} din ki sales hain, isliye ye risk kam hai.\n"
             f"- FY26 mein auditor ki opinion **unmodified** (clean) thi.\n\n"
-            f"Yaani asli cheez jo **check karni chahiye** woh hai inventory mein fasa cash. Poori detail page 6 pe.")
+            f"Yaani asli cheez jo **check karni chahiye** woh hai inventory mein fasa cash. Poori detail **Red Flags** tab mein.")
         chart = {"kind": "line", "x": list(b.index), "y": [float(v) for v in b["M"]],
                  "title": "Beneish M-Score (above −1.78 = warning sign)",
                  "highlight": None, "suffix": "", "prefix": "", "decimals": 2}

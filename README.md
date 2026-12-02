@@ -6,20 +6,20 @@ bad-case stress test, and a full source register.
 
 **Live app:** https://titan-sarthak.streamlit.app
 
-## The 8 pages (as required by the brief)
+## Tabs, and where the brief's 8 required pages are
 
-| # | Page | What it shows | Code |
-|---|------|---------------|------|
-| 1 | Company brief | Business, brands, key facts, shareholding, milestones, why we chose Titan | `page_brief()` |
-| 2 | Summary cockpit | Verdict, 12 KPIs, 10-year mini charts, traffic-light signals, final view | `page_cockpit()` |
-| 3 | 10-year performance | Growth, CAGR windows, P&L charts, waterfall, segments, 10-year table | `page_perf()` |
-| 4 | Profitability & health | Margins, ROE/ROCE, DuPont, health score, leverage, working capital, ratio explorer | `page_health()` |
-| 5 | Balance sheet & cash flow | Funding mix, balance sheet at a glance, cash flows, CFO with/without gold loans | `page_bs()` |
-| 6 | Red flag check | Beneish M-Score, accruals ratio, CFO ÷ PAT, receivables vs revenue growth | `page_flags()` + `redflags.py` |
-| 7 | Forecast studio | Bear/Base/Bull scenarios, sensitivity, trend regression, **bad-case stress test** | `page_forecast()` + `forecast.py` |
-| 8 | Source register | Source for every number, Screener cross-check, automatic data checks, downloads | `page_sources()` |
+| Required page | Tab | Code |
+|---|---|---|
+| 1 Company brief | 🏛️ Overview (+ ✨ Why Titan) | `with tab_over` / `showcase.py` |
+| 2 Summary cockpit | 🧭 Summary | `summary_tab()` |
+| 3 10-year performance | 💰 P&L and 💎 Segments | `with tab_pl`, `pl_extras()`, `with tab_seg` |
+| 4 Profitability & health | 🩺 Health Check | `with tab_ratio`, `health_extras()` |
+| 5 Balance sheet & cash flow | 🏦 Balance Sheet | `with tab_bs`, `bs_extras()` |
+| 6 Red flag check | 🚩 Red Flags | `flags_tab()` + `redflags.py` |
+| 7 Forecast studio + bad case | 🔮 Forecast | `with tab_fc`, `bad_case_studio()` + `forecast.py` |
+| 8 Source register | 📚 Data | `with tab_data`, `sources_extras()` |
 
-Extras: live share price (Yahoo Finance), TitanBot chatbot (English/Hinglish, `chatbot.py`), "Why Titan" showcase (`showcase.py`).
+Extras: 💬 Ask TitanBot (`chatbot.py`) and 📈 Share Price (live, Yahoo Finance).
 
 ## Run it on your laptop
 
@@ -34,7 +34,7 @@ Or double-click `run_dashboard.bat` (Windows) / `run_dashboard.command` (Mac).
 
 | File | What it is |
 |------|------------|
-| `app.py` | The dashboard: settings (Section 1), styling, data loading, ratios, pages (Section 8), navigation (Section 9) |
+| `app.py` | The dashboard: settings (Section 1), styling, data loading, ratios, then one block per tab (Section 7) |
 | `redflags.py` | Beneish M-Score and the other red-flag tests |
 | `forecast.py` | Scenario forecast, bad-case stress test, trend regression |
 | `chatbot.py` | TitanBot — rule-based, no API key needed |
