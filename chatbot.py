@@ -16,6 +16,8 @@ TitanBot - a small, FREE chatbot for the Titan dashboard.
 import math
 import re
 
+import redflags as rf
+
 # ---------------------------------------------------------------------------
 # Words that tell us the user is writing in Hinglish (reply in Hinglish then)
 # ---------------------------------------------------------------------------
@@ -33,6 +35,8 @@ HINGLISH_MARKERS = {
 KEYWORDS = [
     ("greeting", ["hello", "hi", "hey", "namaste", "namaskar", "hii", "good morning", "good evening"]),
     ("help", ["help", "what can you", "kya puch", "kya pooch", "what should i ask", "options"]),
+    ("redflag", ["red flag", "redflag", "fraud", "manipulat", "beneish", "m-score", "m score", "mscore", "accrual",
+                 "forensic", "earnings quality", "gadbad", "ghotala", "scam", "warning sign", "fishy"]),
     ("glossary", ["what is", "what does", "meaning", "matlab", "kya hota", "define", "explain"]),
     ("shareholding", ["shareholding", "promoter", "owner", "owns", "fii", "dii", "malik", "stake"]),
     ("price", ["share price", "stock price", "price", "market cap", "mcap", "valuation", "p/e", "pe ratio",
@@ -108,11 +112,29 @@ GLOSSARY = {
                 "this to manage its gold position; it inflates revenue but adds little profit.",
                 "**Bullion sales** = gehne nahi, seedha sone ki bars bechna, lagbhag bina margin ke. Isse revenue "
                 "badhta hai par profit lagbhag nahi."),
+    "m-score": ("**Beneish M-Score** combines eight ratios (receivables, margins, asset quality, sales growth, "
+                "depreciation, overheads, leverage and accruals) into one score. Above **−1.78** is a *warning sign that "
+                "needs checking* for earnings manipulation — it is a screening test, not proof. Ask *“any red flags?”* "
+                "to see Titan's scores.",
+                "**Beneish M-Score** aath ratios (receivables, margin, assets, sales growth, depreciation, kharche, "
+                "loan aur accruals) ko mila kar ek score banata hai. **−1.78** se upar = *warning sign jise check karna "
+                "chahiye* — ye sirf screening hai, saboot nahi. Titan ke score ke liye puchiye *“red flags hain kya?”*"),
+    "accrual": ("**Accruals ratio** = (net profit − operating cash flow) ÷ average total assets. A high positive number "
+                "means profit is running ahead of cash — a *warning sign that needs checking*.",
+                "**Accruals ratio** = (net profit − operating cash flow) ÷ average total assets. Zyada positive ho to "
+                "profit cash se aage chal raha hai — *warning sign jise check karna chahiye*."),
     "dividend": ("**Dividend** = the part of profit paid out to shareholders in cash, per share.",
                  "**Dividend** = profit ka woh hissa jo har share pe shareholders ko cash mein milta hai."),
 }
 
 EVENTS = {
+    "FY17": ("Demonetisation (November 2016) hit cash-heavy jewellery demand for a few weeks; a Voluntary Retirement "
+             "Scheme cost ₹103 crore (exceptional item).",
+             "Demonetisation (Nov 2016) se kuch hafte jewellery demand giri; VRS ka ₹103 crore ka ek-baar ka kharcha hua."),
+    "FY18": ("GST replaced excise duty from July 2017 and jewellery won customers from unorganised jewellers.",
+             "July 2017 se GST aaya aur unorganised jewellers se customers Tanishq ki taraf aaye."),
+    "FY19": ("A ₹145 crore write-down on inter-corporate deposits (IL&FS) hit other expenses.",
+             "Inter-corporate deposits (IL&FS) pe ₹145 crore ka write-down hua."),
     "FY20": ("The COVID-19 lockdown began in the last week of March 2020, at the very end of the year.",
              "Saal ke bilkul end (March 2020 ka aakhri hafta) mein COVID lockdown shuru hua."),
     "FY21": ("The COVID year — stores were shut for weeks, yet revenue held up because of gold & bullion sales.",
@@ -137,7 +159,7 @@ SUGGESTIONS = [
     "FY26 kaisa raha?",
     "Compare FY22 vs FY26",
     "Is Titan profitable?",
-    "Jewellery revenue trend",
+    "Any red flags?",
     "Debt kitna hai?",
     "Why did profit fall in FY25?",
     "FY28 mein profit kitna hoga?",
@@ -297,6 +319,8 @@ class TitanBot:
         self.price_fn = price_fn    # function that returns live price info (or None)
         self.stores = stores
         self.forecast_fn = forecast_fn  # function(n_years) -> {"Base": df, "Bear": df, "Bull": df}
+        self.ben = rf.beneish(fin)      # red-flag numbers (same maths as page 6)
+        self.rfl = rf.red_flags(fin)
 
     # ---- public -----------------------------------------------------------
     def answer(self, question):
@@ -347,6 +371,8 @@ class TitanBot:
             g = self._glossary(q.lower(), H)
             if g:
                 return g
+        if "redflag" in topics:
+            return self._redflags(L)
         if len(years) >= 2 and not seg:
             return self._compare(years[0], years[-1], L, prefix)
         if "shareholding" in topics:
@@ -404,14 +430,15 @@ class TitanBot:
             f"(**{self.years[0]}–{self.years[-1]}**). You can type in English or Hinglish. Try:\n\n"
             "- *How was FY24?* · *FY26 kaisa raha?*\n- *Compare FY22 vs FY26*\n- *Profit in 2023* · *Debt kitna hai?*\n"
             "- *Jewellery revenue trend* · *Watches FY25*\n- *Why did profit fall in FY25?*\n"
-            "- *Share price* · *Who owns Titan?* · *What is ROCE?*\n- *FY28 profit forecast* · *next year revenue*",
+            "- *Share price* · *Who owns Titan?* · *What is ROCE?*\n- *FY28 profit forecast* · *next year revenue*\n"
+            "- *Any red flags?* · *What is the M-Score?*",
             "Namaste! Main **TitanBot** ⌚ hoon — Titan ki annual reports "
             f"(**{self.years[0]}–{self.years[-1]}**) se aapke sawaalon ke jawab deta hoon. English ya Hinglish, "
             "dono mein puch sakte hain. Jaise:\n\n"
             "- *FY24 kaisa raha?* · *How was FY26?*\n- *FY22 aur FY26 compare karo*\n- *2023 mein profit kitna tha?* · "
             "*Debt kitna hai?*\n- *Jewellery revenue trend* · *Watches FY25*\n- *FY25 mein profit kyun gira?*\n"
             "- *Share price* · *Titan ka malik kaun hai?* · *ROCE kya hota hai?*\n"
-            "- *FY28 mein profit kitna hoga?* · *agle saal ka revenue*"))
+            "- *FY28 mein profit kitna hoga?* · *agle saal ka revenue*\n- *Red flags hain kya?*"))
 
     def _fallback(self, L):
         return self._out(L(
@@ -424,10 +451,11 @@ class TitanBot:
             "*“FY22 vs FY26 compare karo”*."))
 
     def _glossary(self, t, H):
-        order = ["gold on loan", "ebitda", "roce", "roe", "eps", "p/e", "cagr", "margin", "inventory", "bullion",
-                 "dividend"]
+        order = ["gold on loan", "m-score", "m score", "beneish", "accrual", "ebitda", "roce", "roe", "eps", "p/e",
+                 "cagr", "margin", "inventory", "bullion", "dividend"]
         for k in order:
             if k in t or (k == "p/e" and re.search(r"\bpe\b", t)):
+                k = {"m score": "m-score", "beneish": "m-score"}.get(k, k)
                 return self._out(GLOSSARY[k][1 if H else 0])
         return None
 
@@ -682,9 +710,9 @@ class TitanBot:
             rank = int((m[col] > v).sum()) + 1
             rank_txt = ""
             if rank == 1:
-                rank_txt = L(" — the **highest** in the 7 years.", " — 7 saalon mein **sabse zyada**.")
+                rank_txt = L(f" — the **highest** in the {len(self.years)} years.", f" — {len(self.years)} saalon mein **sabse zyada**.")
             elif rank == len(self.years):
-                rank_txt = L(" — the **lowest** in the 7 years.", " — 7 saalon mein **sabse kam**.")
+                rank_txt = L(f" — the **lowest** in the {len(self.years)} years.", f" — {len(self.years)} saalon mein **sabse kam**.")
             txt = L(f"**{name} in {_long(y)}:** {fmt(v)}{chtxt}{rank_txt}",
                     f"**{_long(y)} mein {name}:** {fmt(v)}{chtxt}{rank_txt}")
         else:
@@ -866,6 +894,40 @@ class TitanBot:
                 "\n- ".join(drivers) + (f"\n- {event[1]}" if event else ""))
         return self._out(prefix + txt, chart=self._chart("ebitda_margin", "EBITDA margin (%)", highlight=y,
                                                          kind="line", suffix="%", decimals=1))
+
+    def _redflags(self, L):
+        b, t = self.ben, self.rfl
+        warn = [y for y in b.index if rf.m_zone(b.loc[y, "M"]) == "Warning sign"]
+        conv = self.f["cfo"].sum() / self.f["pat"].sum()
+        conv_ex = (self.f["cfo"] - self.f["gold_loan_cfo"]).sum() / self.f["pat"].sum()
+        ex_en = "almost zero" if abs(conv_ex) < 0.05 else f"{conv_ex:.2f}x"
+        ex_hi = "lagbhag zero" if abs(conv_ex) < 0.05 else f"{conv_ex:.2f}x"
+        last = self.years[-1]
+        text = L(
+            f"I can't call any company a fraud — red-flag tests only show **warning signs that need checking**. "
+            f"Here is what they show for Titan ({self.years[0]}–{last}):\n\n"
+            f"- **Beneish M-Score** is above the −1.78 cut-off in **{len(warn)} of {len(b)} years** "
+            f"({', '.join(warn) or 'none'}), mainly because profit ran ahead of cash (stock build-up) and sales grew fast. "
+            f"{last}: **{b.loc[last, 'M']:.2f}** ({rf.m_zone(b.loc[last, 'M']).lower()}).\n"
+            f"- **CFO ÷ PAT** over the whole period: **{conv:.2f}x** — and **{ex_en}** if you remove gold "
+            f"borrowed from banks, which Titan shows inside operating cash flow.\n"
+            f"- **Receivables** are only ~{t['receivable_days'].mean():.0f} days of sales, so that test is low risk.\n"
+            f"- The auditor (B S R & Co.) gave an **unmodified opinion** for FY26.\n\n"
+            f"So the main thing that **needs checking** is cash tied up in jewellery inventory. "
+            f"Details on page 6 (Red flag check).",
+            f"Kisi company ko fraud nahi keh sakte — red-flag tests sirf **warning signs** dikhate hain jinhe **check karna "
+            f"chahiye**. Titan ({self.years[0]}–{last}) ke liye:\n\n"
+            f"- **Beneish M-Score** −1.78 se upar **{len(b)} mein se {len(warn)} saal** ({', '.join(warn) or 'koi nahi'}) — "
+            f"mainly kyunki profit cash se aage chala (stock badhta gaya) aur sales tezi se badhi. "
+            f"{last}: **{b.loc[last, 'M']:.2f}**.\n"
+            f"- **CFO ÷ PAT** poore period ka: **{conv:.2f}x** — aur gold loan hata dein to **{ex_hi}**.\n"
+            f"- **Receivables** sirf ~{t['receivable_days'].mean():.0f} din ki sales hain, isliye ye risk kam hai.\n"
+            f"- FY26 mein auditor ki opinion **unmodified** (clean) thi.\n\n"
+            f"Yaani asli cheez jo **check karni chahiye** woh hai inventory mein fasa cash. Poori detail page 6 pe.")
+        chart = {"kind": "line", "x": list(b.index), "y": [float(v) for v in b["M"]],
+                 "title": "Beneish M-Score (above −1.78 = warning sign)",
+                 "highlight": None, "suffix": "", "prefix": "", "decimals": 2}
+        return self._out(text, chart=chart)
 
     def _shareholding(self, L):
         col = self.sh.columns[-1]

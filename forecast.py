@@ -13,6 +13,10 @@ Two ways of looking ahead (both are estimates, not facts):
 2. TREND forecast (statistical) - fits a straight line to the LOG of past values
    (i.e. a constant yearly growth rate) and extends it, with an 80% range band.
 
+3. BAD CASE (stress test) - a shock year: revenue falls, margin is squeezed, interest rates rise
+   and unsold stock piles up (funded with debt). We then check interest cover and debt / EBITDA,
+   like a bank's credit team would.  -> bad_case(), base_case(), breaking_point()
+
 Revenue here = revenue EXCLUDING bullion (gold-bar) sales, because bullion sales jump around
 a lot and earn almost no profit.
 """
@@ -111,6 +115,111 @@ def trend_forecast(series, years_ahead, exclude=(), level_t=None):
                       index=fut_years)
     info = {"growth": (math.exp(b) - 1) * 100, "r2": r2, "n": n, "excluded": list(exclude)}
     return hist, fc, info
+
+
+# ---------------------------------------------------------------------------------------------
+# BAD CASE / STRESS TEST  (links to credit risk & stress testing, Sessions 10-12)
+#
+#   Year 1 is hit by a shock: revenue falls, the EBITDA margin is squeezed, interest rates jump
+#   and unsold jewellery piles up (more inventory days), which has to be funded with extra debt.
+#   After year 1 the business recovers slowly. We then ask the lender's questions:
+#       - Does profit still cover interest?          (interest coverage = EBIT / interest)
+#       - How many years of EBITDA to repay debt?    (debt / EBITDA)
+#       - Does the company still make a profit?
+# ---------------------------------------------------------------------------------------------
+BAD_CASE = {"shock": -20.0, "recovery": 6.0, "margin_cut": 3.0, "margin_back": 0.5,
+            "rate_up": 2.0, "inv_days_up": 30.0}
+
+BAD_CASE_NOTES = (
+    "A severe but plausible year: a gold-price spike or crash kills wedding demand, a COVID-style shutdown, "
+    "or lab-grown diamonds undercut prices. Revenue falls 20%, the EBITDA margin loses 3 points (rent and "
+    "salaries do not fall with sales), interest rates rise 2 points and unsold stock adds 30 days of inventory."
+)
+
+# Traffic-light limits a credit analyst might use
+ICR_SAFE, ICR_WATCH = 3.0, 1.5          # interest coverage (x)
+DEBT_EBITDA_SAFE, DEBT_EBITDA_WATCH = 3.0, 5.0
+
+
+def stress_path(base, years_ahead, growth, margin, rate_up=0.0, inv_days_up=0.0, tax=25.5, payout=28.0,
+                shares_cr=88.78, last_fy="FY26"):
+    """
+    One engine for both the base case and the bad case, so they can be compared fairly.
+
+    base: dict with the last actual year's numbers (₹ cr unless stated):
+        revenue (core), ebitda_margin (%), other_income, dep, debt (borrowings + gold on loan + leases),
+        rate (% interest on debt), equity, cogs_pct (% of revenue), inv_days
+    growth: list of revenue growth % for each forecast year (e.g. [-20, 6, 6])
+    margin: list of EBITDA margin % for each forecast year
+    rate_up: extra interest rate in percentage points (applies from year 1)
+    inv_days_up: extra days of inventory from year 1, funded by extra debt
+    """
+    rows = []
+    rev = float(base["revenue"])
+    debt = float(base["debt"])
+    equity = float(base["equity"])
+    rate = float(base["rate"]) + rate_up
+    for i, fy in enumerate(future_years(last_fy, years_ahead)):
+        rev = rev * (1 + growth[i] / 100)
+        ebitda = rev * margin[i] / 100
+        extra_stock = rev * base["cogs_pct"] / 100 / 365 * inv_days_up     # cash locked in unsold jewellery
+        debt_y = debt + extra_stock
+        interest = debt_y * rate / 100
+        ebit = ebitda + base["other_income"] - base["dep"]
+        pbt = ebit - interest
+        tax_amt = max(pbt, 0) * tax / 100
+        pat = pbt - tax_amt
+        eps = pat / shares_cr
+        dps = max(eps * payout / 100, 0.0)
+        equity = equity + pat - dps * shares_cr
+        rows.append({
+            "year": fy, "growth": growth[i], "revenue": rev, "ebitda_margin": margin[i], "ebitda": ebitda,
+            "ebit": ebit, "debt": debt_y, "interest": interest, "pbt": pbt, "pat": pat, "eps": eps, "dps": dps,
+            "equity": equity,
+            "icr": ebit / interest if interest > 0 else np.inf,
+            "debt_ebitda": debt_y / ebitda if ebitda > 0 else np.inf,
+            "debt_equity": debt_y / equity if equity > 0 else np.inf,
+        })
+    return pd.DataFrame(rows).set_index("year")
+
+
+def bad_case(base, years_ahead, shock, recovery, margin_cut, margin_back, rate_up, inv_days_up,
+             tax=25.5, payout=28.0, shares_cr=88.78, last_fy="FY26"):
+    """Year 1 shock, then 'recovery' % growth a year while the margin climbs back by 'margin_back' pts a year."""
+    m0 = float(base["ebitda_margin"])
+    growth = [shock] + [recovery] * (years_ahead - 1)
+    margin = [min(m0, m0 - margin_cut + margin_back * i) for i in range(years_ahead)]
+    return stress_path(base, years_ahead, growth, margin, rate_up, inv_days_up, tax, payout, shares_cr, last_fy)
+
+
+def base_case(base, years_ahead, growth, fade, margin, tax=25.5, payout=28.0, shares_cr=88.78, last_fy="FY26"):
+    """The ordinary scenario run through the same engine (no shock, rates and stock days unchanged)."""
+    g = [max(growth - fade * i, 0.0) for i in range(years_ahead)]
+    return stress_path(base, years_ahead, g, [margin] * years_ahead, 0.0, 0.0, tax, payout, shares_cr, last_fy)
+
+
+def breaking_point(base, margin_cut, rate_up, inv_days_up, target_icr=ICR_WATCH, tax=25.5):
+    """
+    How big a first-year revenue fall can Titan take before interest coverage drops to target_icr?
+    Returns the fall in % (e.g. -38.5), or None if even a 90% fall keeps coverage above the target.
+    Simple bisection search.
+    """
+    def icr(shock):
+        df = bad_case(base, 1, shock, 0, margin_cut, 0, rate_up, inv_days_up, tax=tax)
+        return float(df["icr"].iloc[0])
+
+    lo, hi = -90.0, 0.0
+    if icr(hi) <= target_icr:
+        return 0.0
+    if icr(lo) > target_icr:
+        return None
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        if icr(mid) > target_icr:
+            hi = mid
+        else:
+            lo = mid
+    return round(hi, 1)
 
 
 def sensitivity(base, years_ahead, growth_list, margin_list, preset="Base", shares_cr=88.78, last_fy="FY26"):
