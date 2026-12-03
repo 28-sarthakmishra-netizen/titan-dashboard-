@@ -38,25 +38,26 @@ CSS = """
 
 .sc-hero { padding: 22px 24px; border-radius: 18px; margin-bottom: 14px;
            background: radial-gradient(700px 240px at 0% 0%, rgba(212,175,55,.14), transparent 70%),
-                       linear-gradient(135deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
-           border: 1px solid rgba(212,175,55,.22); }
-.sc-hero h2 { margin: 0; font-size: 2rem; color: #F6EBCD; }
-.sc-hero p { color: #CFC6B6; margin: 6px 0 0 0; font-size: .95rem; max-width: 900px; }
+                       linear-gradient(135deg, var(--t-card-2, rgba(255,255,255,.03)), var(--t-card-3, rgba(255,255,255,.01)));
+           border: 1px solid var(--t-gold-bd, rgba(212,175,55,.22)); }
+.sc-hero h2 { margin: 0; font-size: 2rem; color: var(--t-strong, #F6EBCD); }
+.sc-hero p { color: var(--t-body, #CFC6B6); margin: 6px 0 0 0; font-size: .95rem; max-width: 900px; }
 
 .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 4px 0 18px 0; }
-.stat { padding: 14px 16px; border-radius: 14px; background: rgba(212,175,55,.06); border: 1px solid rgba(212,175,55,.18);
+.stat { padding: 14px 16px; border-radius: 14px; background: rgba(212,175,55,.06); border: 1px solid var(--t-gold-bd, rgba(212,175,55,.18));
         animation: sc-fadeup .7s ease both; }
 .stat:nth-child(2) { animation-delay: .1s; } .stat:nth-child(3) { animation-delay: .2s; }
 .stat:nth-child(4) { animation-delay: .3s; } .stat:nth-child(5) { animation-delay: .4s; }
-.stat .s-big { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 2.1rem; color: #F1DFA6; font-weight: 700; line-height: 1; }
-.stat .s-txt { color: #CFC6B6; font-size: .82rem; margin-top: 6px; line-height: 1.4; }
-.stat .s-src { color: #857C6E; font-size: .68rem; margin-top: 4px; }
+.stat .s-big { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 2.1rem; color: var(--t-gold-h, #F1DFA6); font-weight: 700; line-height: 1; }
+.stat .s-txt { color: var(--t-body, #CFC6B6); font-size: .82rem; margin-top: 6px; line-height: 1.4; }
+.stat .s-src { color: var(--t-muted, #857C6E); font-size: .68rem; margin-top: 4px; }
 
 .flip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 14px; }
 .flip { perspective: 1200px; height: 350px; outline: none; cursor: pointer; }
 .flip-inner { position: relative; width: 100%; height: 100%; transition: transform .8s cubic-bezier(.2,.75,.25,1);
               transform-style: preserve-3d; }
 .flip:hover .flip-inner, .flip:focus .flip-inner, .flip:focus-within .flip-inner { transform: rotateY(180deg); }
+/* product cards stay dark in both themes - like a jewellery display case */
 .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
         border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column;
         border: 1px solid rgba(212,175,55,.22); overflow: hidden; }
@@ -73,23 +74,23 @@ CSS = """
 .face.back li { color: #DCD3C3; font-size: .82rem; line-height: 1.45; margin-bottom: 5px; }
 .face.back .b-src { margin-top: auto; color: #857C6E; font-size: .68rem; }
 
-.slim-wrap { padding: 18px 20px; border-radius: 16px; background: rgba(255,255,255,.025); border: 1px solid rgba(237,230,216,.08); }
+.slim-wrap { padding: 18px 20px; border-radius: 16px; background: var(--t-card, rgba(255,255,255,.025)); border: 1px solid var(--t-border, rgba(237,230,216,.08)); }
 .slim-row { display: grid; grid-template-columns: 190px 1fr 80px; align-items: end; gap: 14px; margin: 10px 0; }
-.slim-row .lbl { color: #EDE6D8; font-size: .88rem; font-weight: 600; text-align: right; padding-bottom: 2px; }
-.slim-row .lbl span { display: block; color: #857C6E; font-weight: 400; font-size: .72rem; }
+.slim-row .lbl { color: var(--t-ink, #EDE6D8); font-size: .88rem; font-weight: 600; text-align: right; padding-bottom: 2px; }
+.slim-row .lbl span { display: block; color: var(--t-muted, #857C6E); font-weight: 400; font-size: .72rem; }
 .slab { width: min(100%, 300px); border-radius: 4px; transform-origin: bottom; animation: sc-grow 1.1s cubic-bezier(.2,.8,.2,1) both;
         transition: filter .2s, transform .2s; }
 .slab:hover { filter: brightness(1.25); }
-.slim-row .mm { color: #F6EBCD; font-weight: 700; font-variant-numeric: tabular-nums; padding-bottom: 2px; }
-.slim-note { color: #A99D86; font-size: .8rem; margin-top: 8px; }
+.slim-row .mm { color: var(--t-strong, #F6EBCD); font-weight: 700; font-variant-numeric: tabular-nums; padding-bottom: 2px; }
+.slim-note { color: var(--t-soft, #A99D86); font-size: .8rem; margin-top: 8px; }
 .dyk { position: relative; height: 190px; padding: 18px 20px; border-radius: 16px; overflow: hidden;
-       background: radial-gradient(400px 160px at 100% 0%, rgba(57,135,229,.10), transparent 70%), rgba(255,255,255,.025);
-       border: 1px solid rgba(237,230,216,.08); }
-.dyk .d-head { font-size: .7rem; letter-spacing: .18em; text-transform: uppercase; color: #C9B37A; font-weight: 700; }
+       background: radial-gradient(400px 160px at 100% 0%, rgba(57,135,229,.10), transparent 70%), var(--t-card, rgba(255,255,255,.025));
+       border: 1px solid var(--t-border, rgba(237,230,216,.08)); }
+.dyk .d-head { font-size: .7rem; letter-spacing: .18em; text-transform: uppercase; color: var(--t-gold-l, #C9B37A); font-weight: 700; }
 .dyk .d-items { position: absolute; inset: 46px 20px 14px 20px; }
-.dyk .d-item { position: absolute; inset: 0; opacity: 0; animation: sc-dyk 25s infinite; color: #EDE6D8;
+.dyk .d-item { position: absolute; inset: 0; opacity: 0; animation: sc-dyk 25s infinite; color: var(--t-ink, #EDE6D8);
                font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.45rem; line-height: 1.3; }
-.dyk .d-item span { display: block; font-family: 'Inter', sans-serif; font-size: .74rem; color: #857C6E; margin-top: 6px; }
+.dyk .d-item span { display: block; font-family: 'Inter', sans-serif; font-size: .74rem; color: var(--t-muted, #857C6E); margin-top: 6px; }
 .dyk .d-item:nth-child(2) { animation-delay: 5s; } .dyk .d-item:nth-child(3) { animation-delay: 10s; }
 .dyk .d-item:nth-child(4) { animation-delay: 15s; } .dyk .d-item:nth-child(5) { animation-delay: 20s; }
 @keyframes sc-dyk { 0% { opacity: 0; transform: translateY(10px); } 3%, 17% { opacity: 1; transform: none; }
