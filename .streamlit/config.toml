@@ -1,13 +1,22 @@
+# Two themes: viewers switch in the ⋮ menu -> Settings (Light / Dark / System).
+# The dashboard's own cards and charts follow whichever theme is active.
 [theme]
-base = "dark"
+font = "sans serif"
+
+[theme.light]
+primaryColor = "#A57A1E"
+backgroundColor = "#FBF8F2"
+secondaryBackgroundColor = "#F2EADB"
+textColor = "#2B2218"
+
+[theme.dark]
 primaryColor = "#D4AF37"
 backgroundColor = "#100E0B"
 secondaryBackgroundColor = "#1A1712"
 textColor = "#EDE6D8"
-font = "sans serif"
 
 [server]
- headless = true
+headless = true
 runOnSave = true
 
 [browser]
