@@ -36,19 +36,20 @@ CSS = """
   .sc-hand, .sc-hand-m, .sc-gear, .sc-tw, .sc-shine, .sc-ecg, .sc-float, .slab { animation: none !important; }
 }
 
-.sc-hero { padding: 22px 24px; border-radius: 18px; margin-bottom: 14px;
-           background: radial-gradient(700px 240px at 0% 0%, rgba(212,175,55,.14), transparent 70%),
-                       linear-gradient(135deg, var(--t-card-2, rgba(255,255,255,.03)), var(--t-card-3, rgba(255,255,255,.01)));
-           border: 1px solid var(--t-gold-bd, rgba(212,175,55,.22)); }
-.sc-hero h2 { margin: 0; font-size: 2rem; color: var(--t-strong, #F6EBCD); }
+.sc-hero { position: relative; overflow: hidden; padding: 18px 22px 18px 28px; border-radius: 18px; margin-bottom: 16px;
+           background: radial-gradient(520px 200px at 100% 0%, rgba(212,175,55,.16), transparent 70%),
+                       linear-gradient(100deg, var(--t-card, rgba(255,255,255,.03)) 0%, var(--t-card, rgba(255,255,255,.03)) 50%, var(--t-tint, rgba(212,175,55,.06)) 100%);
+           border: 1px solid var(--t-gold-bd3, rgba(212,175,55,.22)); box-shadow: 0 6px 20px var(--t-shadow, rgba(0,0,0,0)); }
+.sc-hero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: linear-gradient(#7A1F2E, #D4AF37); }
+.sc-hero h2 { margin: 0; font-size: 1.7rem; color: var(--t-strong, #F6EBCD); font-weight: 700; }
 .sc-hero p { color: var(--t-body, #CFC6B6); margin: 6px 0 0 0; font-size: .95rem; max-width: 900px; }
 
 .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 4px 0 18px 0; }
-.stat { padding: 14px 16px; border-radius: 14px; background: rgba(212,175,55,.06); border: 1px solid var(--t-gold-bd, rgba(212,175,55,.18));
+.stat { padding: 14px 16px; border-radius: 16px; background: var(--t-card, rgba(212,175,55,.06)); border: 1px solid var(--t-border, rgba(212,175,55,.18)); box-shadow: 0 6px 18px var(--t-shadow, rgba(0,0,0,0));
         animation: sc-fadeup .7s ease both; }
 .stat:nth-child(2) { animation-delay: .1s; } .stat:nth-child(3) { animation-delay: .2s; }
 .stat:nth-child(4) { animation-delay: .3s; } .stat:nth-child(5) { animation-delay: .4s; }
-.stat .s-big { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 2.1rem; color: var(--t-gold-h, #F1DFA6); font-weight: 700; line-height: 1; }
+.stat .s-big { font-family: 'Playfair Display', Georgia, serif; font-size: 2.1rem; color: var(--t-gold-h, #F1DFA6); font-weight: 700; line-height: 1; }
 .stat .s-txt { color: var(--t-body, #CFC6B6); font-size: .82rem; margin-top: 6px; line-height: 1.4; }
 .stat .s-src { color: var(--t-muted, #857C6E); font-size: .68rem; margin-top: 4px; }
 
@@ -67,7 +68,7 @@ CSS = """
 .face.back { transform: rotateY(180deg); background: linear-gradient(160deg, #201B13, #120F0B); overflow-y: auto; }
 .face svg { width: 100%; max-width: 230px; height: 168px; }
 .f-tag { font-size: .66rem; letter-spacing: .18em; text-transform: uppercase; color: #C9B37A; font-weight: 700; }
-.f-title { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.4rem; color: #F6EBCD; font-weight: 700; line-height: 1.1; }
+.f-title { font-family: 'Playfair Display', Georgia, serif; font-size: 1.4rem; color: #F6EBCD; font-weight: 700; line-height: 1.1; }
 .f-line { color: #B9B0A0; font-size: .84rem; }
 .f-hint { color: #857C6E; font-size: .68rem; letter-spacing: .06em; }
 .face.back ul { margin: 8px 0 0 0; padding-left: 18px; }
@@ -89,7 +90,7 @@ CSS = """
 .dyk .d-head { font-size: .7rem; letter-spacing: .18em; text-transform: uppercase; color: var(--t-gold-l, #C9B37A); font-weight: 700; }
 .dyk .d-items { position: absolute; inset: 46px 20px 14px 20px; }
 .dyk .d-item { position: absolute; inset: 0; opacity: 0; animation: sc-dyk 25s infinite; color: var(--t-ink, #EDE6D8);
-               font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.45rem; line-height: 1.3; }
+               font-family: 'Playfair Display', Georgia, serif; font-size: 1.45rem; line-height: 1.3; }
 .dyk .d-item span { display: block; font-family: 'Inter', sans-serif; font-size: .74rem; color: var(--t-muted, #857C6E); margin-top: 6px; }
 .dyk .d-item:nth-child(2) { animation-delay: 5s; } .dyk .d-item:nth-child(3) { animation-delay: 10s; }
 .dyk .d-item:nth-child(4) { animation-delay: 15s; } .dyk .d-item:nth-child(5) { animation-delay: 20s; }
