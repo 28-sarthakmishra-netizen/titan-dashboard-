@@ -1,19 +1,15 @@
-# Two themes: viewers switch in the ⋮ menu -> Settings (Light / Dark / System).
-# The dashboard's own cards and charts follow whichever theme is active.
 [theme]
+base = "light"
+primaryColor = "#7A1F2E"
+backgroundColor = "#FFFCF7"
+secondaryBackgroundColor = "#F7EEDF"
+textColor = "#1F160C"
+linkColor = "#7A1F2E"
+borderColor = "#E3D3B6"
+showWidgetBorder = true
+baseRadius = "0.6rem"
+dataframeHeaderBackgroundColor = "#F7EEDF"
 font = "sans serif"
-
-[theme.light]
-primaryColor = "#A57A1E"
-backgroundColor = "#FBF8F2"
-secondaryBackgroundColor = "#F2EADB"
-textColor = "#2B2218"
-
-[theme.dark]
-primaryColor = "#D4AF37"
-backgroundColor = "#100E0B"
-secondaryBackgroundColor = "#1A1712"
-textColor = "#EDE6D8"
 
 [server]
 headless = true

@@ -79,7 +79,7 @@ MUTED = None          # axis labels
 SURFACE = "rgba(0,0,0,0)"          # marker / slice outlines (transparent works on both themes)
 HATCH = "rgba(184,134,43,0.95)"    # hatching on forecast bars (gold stripes show on light and dark)
 NEUTRAL = "rgba(140,128,110,0.45)" # reference lines that must show on light and dark
-GOOD, WARN, BAD = "#0CA30C", "#FAB219", "#D03B3B"   # status colours only
+GOOD, WARN, BAD = "#1A8F3C", "#E09A12", "#CC3333"   # status colours only
 
 SEGMENT_COLORS = {
     "Jewellery": GOLD,
@@ -106,7 +106,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-def backdrop_watch_svg(opacity=0.17):
+def backdrop_watch_svg(opacity=0.12):
     """Big faint watch for the page background (original drawing)."""
     cx, cy, R = 200, 450, 150
     ticks = []
@@ -155,47 +155,224 @@ def backdrop_watch_uri() -> str:
     return "data:image/svg+xml;base64," + base64.b64encode(backdrop_watch_svg().encode()).decode()
 
 
+def svg_uri(svg: str) -> str:
+    """Turn an SVG drawing into a data URI for CSS backgrounds."""
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
+def hero_art_svg() -> str:
+    """Gold line-art for the corners of the maroon header: watch rings, a diamond and sparkles (original drawing)."""
+    ticks = "".join(f'<line x1="{200 + 58*math.cos(math.radians(a)):.1f}" y1="{58*math.sin(math.radians(a)):.1f}" '
+                    f'x2="{200 + 66*math.cos(math.radians(a)):.1f}" y2="{66*math.sin(math.radians(a)):.1f}" stroke-width="1.4"/>'
+                    for a in range(90, 181, 15))
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" width="200" height="240">
+<g opacity="0.34" fill="none" stroke="#F3DFA2" stroke-linecap="round" stroke-linejoin="round">
+ <circle cx="200" cy="0" r="48" stroke-width="1.2"/><circle cx="200" cy="0" r="78" stroke-width="0.8" stroke-dasharray="2 6"/>
+ <circle cx="200" cy="0" r="96" stroke-width="0.6"/>{ticks}
+ <path d="M150 222 l-24 -26 h48 z" stroke-width="1.8"/><path d="M126 196 l10 -13 h28 l10 13" stroke-width="1.8"/>
+ <path d="M136 183 l14 13 l14 -13 M150 196 v26" stroke-width="1.1"/>
+ <path d="M96 200 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 z" stroke-width="1.1"/>
+ <path d="M186 140 l2.5 6 l6 2.5 l-6 2.5 l-2.5 6 l-2.5 -6 l-6 -2.5 l6 -2.5 z" stroke-width="1"/>
+</g></svg>"""
+
+
+def lattice_svg() -> str:
+    """Very faint diamond lattice for the page background."""
+    return """<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 34 34">
+<path d="M17 4 L22 17 L17 30 L12 17 Z" fill="none" stroke="#B8862B" stroke-width="0.7" opacity="0.10"/>
+<circle cx="0" cy="0" r="1.2" fill="#B8862B" opacity="0.10"/><circle cx="34" cy="34" r="1.2" fill="#B8862B" opacity="0.10"/>
+</svg>"""
+
+
+# Line icons (original, 24 x 24) used on KPI cards and tab banners
+ICONS = {
+    "rupee":    '<path d="M6 4h12M6 9h12M9 4a5 5 0 0 1 0 10H6l9 7"/>',
+    "trend":    '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+    "trenddn":  '<path d="M3 7l6 6 4-4 8 8"/><path d="M14 17h7v-7"/>',
+    "percent":  '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+    "pie":      '<path d="M12 3v9h9"/><circle cx="12" cy="12" r="9"/>',
+    "layers":   '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+    "coins":    '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+    "gift":     '<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13"/><path d="M12 8C10 3 6 4 7.5 6.5S12 8 12 8zM12 8c2-5 6-4 4.5-1.5S12 8 12 8z"/>',
+    "scale":    '<path d="M12 3v18M6 21h12M4 7h16"/><path d="M4 7l-2.5 6a3 3 0 0 0 5 0L4 7zM20 7l-2.5 6a3 3 0 0 0 5 0L20 7z"/>',
+    "shield":   '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    "wallet":   '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 13h5M3 10h18"/><path d="M6 6l9-3 2 3"/>',
+    "box":      '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>',
+    "search":   '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
+    "bolt":     '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>',
+    "building": '<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>',
+    "bank":     '<path d="M3 9l9-6 9 6M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 21h18"/>',
+    "pulse":    '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+    "calendar": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    "diamond":  '<path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M8.5 3L12 21 15.5 3"/>',
+    "watch":    '<circle cx="12" cy="12" r="6"/><path d="M9 6.5L10 2h4l1 4.5M9 17.5l1 4.5h4l1-4.5M12 9.5V12l1.8 1.2"/>',
+    "eye":      '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    "tag":      '<path d="M3 12V3h9l9 9-9 9-9-9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    "sparkle":  '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3z"/>',
+    "bars":     '<path d="M3 21h18"/><rect x="5" y="11" width="3.2" height="8" rx="0.6"/><rect x="10.4" y="6" width="3.2" height="13" rx="0.6"/><rect x="15.8" y="14" width="3.2" height="5" rx="0.6"/>',
+    "chart":    '<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-6"/>',
+    "compass":  '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5 5-2z"/>',
+    "heart":    '<path d="M12 20s-8-4.6-8-10.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 8 3.5C20 15.4 12 20 12 20z"/><path d="M7 12h3l1.5-2.5 2 4 1.2-1.5H17"/>',
+    "flag":     '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+    "database": '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+}
+
+
+def svg_icon(name: str) -> str:
+    return (f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+            f'stroke-linejoin="round" aria-hidden="true">{ICONS.get(name, ICONS["sparkle"])}</svg>')
+
+
+def icon_for(label: str) -> str:
+    """Pick a KPI icon from the card's label."""
+    l = label.lower()
+    rules = [("m-score", "search"), ("beneish", "search"), ("breaking", "bolt"), ("interest", "shield"),
+             ("debt", "scale"), ("borrowing", "scale"), ("inventory", "box"), ("cash", "wallet"), ("cfo", "wallet"),
+             ("dividend", "gift"), ("eps", "coins"), ("investment", "coins"), ("gain", "coins"),
+             ("ebitda margin", "pie"), ("net margin", "pie"), ("margin", "pie"), ("ebitda", "layers"),
+             ("return on equity", "percent"), ("roe", "percent"), ("roce", "percent"),
+             ("jewellery", "diamond"), ("watches", "watch"), ("eyecare", "eye"), ("others", "tag"),
+             ("equity", "building"), ("volatility", "pulse"), ("fall", "trenddn"), ("52-week", "calendar"),
+             ("profit", "trend"), ("revenue", "rupee"), ("return", "trend"), ("growth", "trend"), ("cagr", "trend")]
+    for key, name in rules:
+        if key in l:
+            return name
+    return "sparkle"
+
+
+def banner_art(kind: str) -> str:
+    """Small decorative drawing on the right of each tab banner."""
+    g, m, lt = "#C9962B", "#7A1F2E", "#F1DFA6"
+    if kind == "bars":
+        hs = [18, 24, 22, 30, 36, 44, 54]
+        bars = "".join(f'<rect x="{8 + i*24}" y="{60-h}" width="15" height="{h}" rx="3" fill="{g}" opacity="{0.45 + i*0.08:.2f}"/>' for i, h in enumerate(hs))
+        pts = " ".join(f"{15 + i*24},{52 - h*0.75:.0f}" for i, h in enumerate(hs))
+        dots = "".join(f'<circle cx="{15 + i*24}" cy="{52 - h*0.75:.0f}" r="2.6" fill="{m}"/>' for i, h in enumerate(hs))
+        body = f'{bars}<polyline points="{pts}" fill="none" stroke="{m}" stroke-width="2.2"/>{dots}'
+    elif kind == "ring":
+        segs, start, body = [(0.91, g), (0.06, "#3987E5"), (0.01, "#199E70"), (0.02, "#9085E9")], -90.0, ""
+        for frac, col in segs:
+            a0, a1 = math.radians(start), math.radians(start + frac * 360 - 2)
+            large = 1 if frac > 0.5 else 0
+            x0, y0, x1, y1 = 120 + 26*math.cos(a0), 32 + 26*math.sin(a0), 120 + 26*math.cos(a1), 32 + 26*math.sin(a1)
+            body += f'<path d="M{x0:.1f} {y0:.1f} A26 26 0 {large} 1 {x1:.1f} {y1:.1f}" fill="none" stroke="{col}" stroke-width="9"/>'
+            start += frac * 360
+        body += (f'<path d="M30 20 h18 l6 9 -15 18 -15 -18 z" fill="{lt}" stroke="{g}" stroke-width="1.6"/>'
+                 f'<path d="M24 29 h30 M36 20 l3 27 3 -27" stroke="{g}" stroke-width="1"/>'
+                 f'<circle cx="185" cy="18" r="3" fill="{g}"/><circle cx="185" cy="32" r="3" fill="#3987E5"/><circle cx="185" cy="46" r="3" fill="#199E70"/>')
+    elif kind == "scale":
+        body = (f'<rect x="40" y="8" width="44" height="52" rx="4" fill="{lt}" stroke="{g}" stroke-width="1.4"/>'
+                f'<rect x="40" y="34" width="44" height="26" rx="4" fill="{g}" opacity="0.65"/>'
+                f'<rect x="110" y="8" width="44" height="52" rx="4" fill="{lt}" stroke="{m}" stroke-width="1.4"/>'
+                f'<rect x="110" y="22" width="44" height="18" fill="{m}" opacity="0.55"/><rect x="110" y="40" width="44" height="20" rx="4" fill="{m}" opacity="0.8"/>'
+                f'<text x="97" y="40" text-anchor="middle" font-family="Georgia,serif" font-size="18" fill="{g}">=</text>')
+    elif kind == "gauge":
+        def arc(a0, a1, col):
+            p0 = (100 + 44*math.cos(math.radians(a0)), 58 - 44*math.sin(math.radians(a0)))
+            p1 = (100 + 44*math.cos(math.radians(a1)), 58 - 44*math.sin(math.radians(a1)))
+            return f'<path d="M{p0[0]:.1f} {p0[1]:.1f} A44 44 0 0 1 {p1[0]:.1f} {p1[1]:.1f}" fill="none" stroke="{col}" stroke-width="9" stroke-linecap="round"/>'
+        body = (arc(180, 122, "#CC3333") + arc(116, 64, "#E09A12") + arc(58, 0, "#1A8F3C")
+                + f'<line x1="100" y1="58" x2="{100 + 34*math.cos(math.radians(40)):.1f}" y2="{58 - 34*math.sin(math.radians(40)):.1f}" stroke="{m}" stroke-width="3" stroke-linecap="round"/>'
+                + f'<circle cx="100" cy="58" r="5" fill="{m}"/>')
+    elif kind == "candles":
+        cs = [(10, 30, 40, 22, 46, 1), (32, 26, 34, 20, 40, 0), (54, 22, 30, 16, 36, 1), (76, 18, 28, 12, 32, 1),
+              (98, 22, 30, 16, 34, 0), (120, 14, 24, 8, 28, 1), (142, 10, 20, 4, 24, 1), (164, 8, 16, 2, 20, 1)]
+        body = ""
+        for x, top, bot, hi, lo, up in cs:
+            col = "#1A8F3C" if up else "#CC3333"
+            body += f'<line x1="{x+6}" y1="{hi+8}" x2="{x+6}" y2="{lo+14}" stroke="{col}" stroke-width="1.4"/><rect x="{x}" y="{top+8}" width="12" height="{bot-top+6}" rx="2" fill="{col}" opacity="0.85"/>'
+    elif kind == "flags":
+        body = "".join(f'<circle cx="{18 + i*26}" cy="32" r="9" fill="{c}" opacity="0.85"/>' for i, c in
+                       enumerate(["#1A8F3C", "#1A8F3C", "#E09A12", "#1A8F3C", "#CC3333", "#E09A12"]))
+        body += f'<circle cx="170" cy="28" r="15" fill="none" stroke="{m}" stroke-width="3"/><line x1="181" y1="39" x2="194" y2="52" stroke="{m}" stroke-width="4" stroke-linecap="round"/>'
+    elif kind == "dials":
+        body = ""
+        for i, (val, col) in enumerate([(0.8, "#1A8F3C"), (0.55, g), (0.35, m)]):
+            cx = 32 + i * 66
+            body += f'<circle cx="{cx}" cy="34" r="24" fill="none" stroke="{lt}" stroke-width="7"/>'
+            a = math.radians(-90 + val * 360)
+            large = 1 if val > 0.5 else 0
+            body += (f'<path d="M{cx} 10 A24 24 0 {large} 1 {cx + 24*math.cos(a):.1f} {34 + 24*math.sin(a):.1f}" fill="none" '
+                     f'stroke="{col}" stroke-width="7" stroke-linecap="round"/>')
+    elif kind == "grid":
+        body = ""
+        for r in range(4):
+            y = 8 + r * 14
+            body += f'<rect x="6" y="{y}" width="150" height="10" rx="3" fill="{lt if r else g}" opacity="{0.9 if r else 0.7}"/>'
+            if r:
+                body += f'<path d="M166 {y+5} l4 4 l8 -9" fill="none" stroke="#1A8F3C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+    else:
+        body = ""
+    return f'<svg viewBox="0 0 200 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">{body}</svg>'
+
+
+def tab_banner(icon_name: str, title: str, text: str, art: str = ""):
+    st.markdown(f'<div class="tab-banner"><div class="tb-icon">{svg_icon(icon_name)}</div>'
+                f'<div><div class="tb-title">{title}</div><div class="tb-sub">{text}</div></div>'
+                f'<div class="tb-art">{banner_art(art) if art else ""}</div></div>', unsafe_allow_html=True)
+
+
+def mini_watch_svg() -> str:
+    """Small static watch for the sidebar brand card."""
+    ticks = "".join(f'<line x1="{30 + 18*math.sin(math.radians(i*30)):.1f}" y1="{30 - 18*math.cos(math.radians(i*30)):.1f}" '
+                    f'x2="{30 + 21*math.sin(math.radians(i*30)):.1f}" y2="{30 - 21*math.cos(math.radians(i*30)):.1f}" '
+                    f'stroke="#E9CF85" stroke-width="1.6" stroke-linecap="round"/>' for i in range(12))
+    return f"""<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs><linearGradient id="mwb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6E3A1"/><stop offset=".5" stop-color="#C8972F"/><stop offset="1" stop-color="#6E4F17"/></linearGradient></defs>
+<circle cx="30" cy="30" r="28" fill="url(#mwb)"/><circle cx="30" cy="30" r="24" fill="#16110B"/>{ticks}
+<line x1="30" y1="30" x2="21" y2="22" stroke="#FFF6E0" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="30" y1="30" x2="40" y2="17" stroke="#FFF6E0" stroke-width="1.8" stroke-linecap="round"/>
+<circle cx="30" cy="30" r="2.2" fill="#D4AF37"/></svg>"""
+
+
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
 
 /* =====================================================================
-   LIGHT & DARK THEME
-   Streamlit tells the browser which theme is active (Settings -> Light / Dark / System).
-   light-dark(LIGHT, DARK) then picks the right colour, so every card follows the theme.
+   THEME - bright "jewellery boutique" look: warm white page, white cards,
+   deep maroon and gold accents, dark text for easy reading.
+   light-dark(LIGHT, DARK): the second value is only used if a viewer picks Dark in Settings.
    ===================================================================== */
 .stApp {
-    --t-bg:        light-dark(#FBF8F2, #100E0B);
-    --t-side-1:    light-dark(#F5EEDF, #19150F);
-    --t-side-2:    light-dark(#FBF8F2, #100E0B);
-    --t-strong:    light-dark(#1F1810, #F6EBCD);   /* big numbers, titles */
-    --t-ink:       light-dark(#2B2218, #EDE6D8);   /* main text */
-    --t-body:      light-dark(#43392C, #CFC6B6);   /* paragraph text */
-    --t-body2:     light-dark(#3F3528, #D8CFBF);
-    --t-ink2:      light-dark(#5F5445, #B9B0A0);   /* secondary text */
-    --t-soft:      light-dark(#6B5F4F, #A99D86);
-    --t-soft2:     light-dark(#716553, #9E9584);
-    --t-muted:     light-dark(#7A6E5D, #857C6E);   /* notes, captions */
-    --t-gold-h:    light-dark(#7A5712, #F1DFA6);   /* gold headings */
+    --t-bg:        light-dark(#FFFCF7, #100E0B);
+    --t-side-1:    light-dark(#FFF6E6, #19150F);
+    --t-side-2:    light-dark(#FFFDF9, #100E0B);
+    --t-strong:    light-dark(#1A1209, #F6EBCD);   /* big numbers, titles */
+    --t-ink:       light-dark(#231A10, #EDE6D8);   /* main text */
+    --t-body:      light-dark(#3A3024, #CFC6B6);   /* paragraph text */
+    --t-body2:     light-dark(#33291D, #D8CFBF);
+    --t-ink2:      light-dark(#4F4335, #B9B0A0);   /* secondary text */
+    --t-soft:      light-dark(#5A4E40, #A99D86);
+    --t-soft2:     light-dark(#5F5346, #9E9584);
+    --t-muted:     light-dark(#6A5E50, #857C6E);   /* notes, captions */
+    --t-gold-h:    light-dark(#7A1F2E, #F1DFA6);   /* headings: maroon on light */
     --t-gold-l:    light-dark(#8A6418, #C9B37A);   /* gold labels */
     --t-gold-c:    light-dark(#6B4E12, #E6D9B5);   /* gold chip text */
-    --t-gold-tab:  light-dark(#7A5712, #F3E3B0);
-    --t-fact:      light-dark(#2B2218, #F1E7CF);
+    --t-gold-tab:  light-dark(#FFFFFF, #F3E3B0);   /* selected tab text */
+    --t-tab-sel:   light-dark(#7A1F2E, rgba(212,175,55,0.16));
+    --t-maroon:    light-dark(#7A1F2E, #E39AA6);
+    --t-fact:      light-dark(#231A10, #F1E7CF);
     --t-accent:    light-dark(#B8862B, #D4AF37);
-    --t-card:      light-dark(rgba(255,255,255,0.78), rgba(255,255,255,0.028));
-    --t-card-2:    light-dark(rgba(255,255,255,0.70), rgba(255,255,255,0.035));
-    --t-card-3:    light-dark(rgba(255,255,255,0.55), rgba(255,255,255,0.01));
-    --t-border:    light-dark(rgba(110,85,40,0.16), rgba(237,230,216,0.08));
-    --t-line:      light-dark(rgba(110,85,40,0.11), rgba(237,230,216,0.06));
-    --t-gold-bd:   light-dark(rgba(184,134,43,0.32), rgba(212,175,55,0.22));
-    --t-gold-bd2:  light-dark(rgba(184,134,43,0.40), rgba(212,175,55,0.30));
-    --t-gold-bd3:  light-dark(rgba(184,134,43,0.26), rgba(212,175,55,0.14));
-    --t-shadow:    light-dark(rgba(90,66,16,0.08), rgba(0,0,0,0));
-    --t-ok:        light-dark(#177A17, #5BD15B);
-    --t-chk:       light-dark(#8F6200, #FFC64D);
-    --t-warn:      light-dark(#B42D2D, #FF7A7A);
-    --t-na:        light-dark(#6E6252, #B9B0A0);
-    --t-veil:      light-dark(rgba(251,248,242,0), rgba(16,14,11,0.55));   /* softens the background watch in dark mode */
+    --t-card:      light-dark(#FFFFFF, rgba(255,255,255,0.035));
+    --t-card-2:    light-dark(#FFFFFF, rgba(255,255,255,0.035));
+    --t-card-3:    light-dark(#FFFDF9, rgba(255,255,255,0.015));
+    --t-tint:      light-dark(#FFF5E2, rgba(212,175,55,0.06));
+    --t-icon-bg:   light-dark(#FBEFD6, rgba(212,175,55,0.14));
+    --t-border:    light-dark(#EADFCB, rgba(237,230,216,0.09));
+    --t-line:      light-dark(#F1E8DA, rgba(237,230,216,0.06));
+    --t-gold-bd:   light-dark(rgba(184,134,43,0.40), rgba(212,175,55,0.22));
+    --t-gold-bd2:  light-dark(rgba(184,134,43,0.50), rgba(212,175,55,0.30));
+    --t-gold-bd3:  light-dark(rgba(184,134,43,0.30), rgba(212,175,55,0.14));
+    --t-shadow:    light-dark(rgba(80,50,10,0.09), rgba(0,0,0,0));
+    --t-shadow2:   light-dark(rgba(80,50,10,0.16), rgba(0,0,0,0.35));
+    --t-ok:        light-dark(#13732B, #5BD15B);
+    --t-chk:       light-dark(#8A5A00, #FFC64D);
+    --t-warn:      light-dark(#B42323, #FF7A7A);
+    --t-na:        light-dark(#5F5445, #B9B0A0);
+    --t-up-bg:     light-dark(#E5F4E8, rgba(91,209,91,0.12));
+    --t-down-bg:   light-dark(#FBE7E7, rgba(255,122,122,0.12));
+    --t-veil:      light-dark(rgba(255,252,247,0), rgba(16,14,11,0.55));   /* softens the background watch in dark mode */
 }
 
 html, body, .stApp, .stMarkdown, p, li, label, input, textarea, button,
@@ -205,153 +382,224 @@ html, body, .stApp, .stMarkdown, p, li, label, input, textarea, button,
 .stApp {
     background:
       linear-gradient(var(--t-veil), var(--t-veil)) fixed,
-      url("__BACKDROP_WATCH__") right -90px top 90px / 460px auto no-repeat fixed,
-      radial-gradient(1100px 520px at 0% -8%, rgba(212,175,55,0.09), transparent 60%),
-      radial-gradient(900px 480px at 100% -10%, rgba(57,135,229,0.05), transparent 60%),
+      url("__BACKDROP_WATCH__") right -70px top 150px / 380px auto no-repeat fixed,
+      url("__LATTICE__") repeat,
+      radial-gradient(1000px 480px at 0% -10%, rgba(212,175,55,0.13), transparent 60%),
+      radial-gradient(900px 460px at 100% -12%, rgba(122,31,46,0.07), transparent 60%),
       var(--t-bg);
 }
-@media (max-width: 900px) { .stApp { background-size: auto, 300px auto, auto, auto, auto; background-position: 0 0, right -110px top 60px, 0 0, 0 0, 0 0; } }
-.block-container { padding-top: 3.4rem; padding-bottom: 3rem; max-width: 1440px; }
-h1, h2, h3, h4 { font-family: 'Cormorant Garamond', Georgia, serif !important; letter-spacing: .2px; }
+@media (max-width: 900px) { .stApp { background-size: auto, 260px auto, auto, auto, auto, auto; background-position: 0 0, right -110px top 80px, 0 0, 0 0, 0 0, 0 0; } }
+.block-container { padding-top: 3.2rem; padding-bottom: 3rem; max-width: 1440px; }
+h1, h2, h3, h4 { font-family: 'Playfair Display', Georgia, serif !important; letter-spacing: .1px; }
 [data-testid="stSidebar"] {
     background: linear-gradient(180deg, var(--t-side-1) 0%, var(--t-side-2) 100%);
-    border-right: 1px solid rgba(212,175,55,0.16);
+    border-right: 1px solid var(--t-gold-bd3);
 }
-[data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 { color: var(--t-gold-h); }
+[data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 { color: var(--t-gold-h); font-weight: 700; }
+[data-testid="stSidebar"] h2 { font-size: 1.35rem; }
+[data-testid="stSidebar"] h3 { font-size: 1.1rem; }
 
-/* ---------- tabs ---------- */
-.stTabs [data-baseweb="tab-list"] { gap: 2px; border-bottom: 1px solid rgba(212,175,55,0.18); flex-wrap: wrap; }
-.stTabs [data-baseweb="tab"] { height: 44px; padding: 0 9px; color: var(--t-ink2); font-weight: 500; font-size: 0.88rem; }
-.stTabs [aria-selected="true"] { color: var(--t-gold-tab) !important; }
-.stTabs [data-baseweb="tab-highlight"] { background-color: var(--t-accent); height: 2px; }
-.stTabs [data-baseweb="tab-border"] { display: none; }
+/* ---------- sidebar brand card ---------- */
+.side-brand { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; margin: 0 0 14px 0;
+              background: linear-gradient(120deg, #4A0F1A 0%, #7A1F2E 60%, #9C3A2A 100%);
+              border: 1px solid rgba(212,175,55,0.55); box-shadow: 0 8px 22px rgba(74,15,26,0.22); }
+.side-brand svg { width: 46px; height: 46px; flex: 0 0 auto; }
+.side-brand .sb-name { font-family: 'Playfair Display', Georgia, serif; font-size: 1.2rem; font-weight: 700; color: #FFF6E0; letter-spacing: .14em; }
+.side-brand .sb-sub { font-size: .72rem; color: #F3DFA2; letter-spacing: .04em; }
 
-/* ---------- hero ---------- */
-.hero { display: flex; gap: 22px; align-items: center; padding: 18px 22px; border-radius: 18px;
-        background: linear-gradient(135deg, rgba(212,175,55,0.10), var(--t-card-3) 55%), var(--t-card-3);
-        border: 1px solid var(--t-gold-bd); min-height: 150px; box-shadow: 0 6px 24px var(--t-shadow); }
-.hero svg.watch { width: 118px; height: 118px; flex: 0 0 auto; filter: drop-shadow(0 6px 18px rgba(0,0,0,0.55)); }
-.eyebrow { font-size: 0.72rem; letter-spacing: 0.22em; color: var(--t-gold-l); text-transform: uppercase; font-weight: 600; }
-.hero-title { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 2.65rem; line-height: 1.05;
-              color: var(--t-strong); margin: 4px 0 4px 0; font-weight: 600; }
-.hero-sub { color: var(--t-ink2); font-size: 0.98rem; }
+/* ---------- tabs: a white bar with pill buttons (Streamlit 1.68 tab markup) ---------- */
+.stTabs [role="tablist"] { display: flex; gap: 4px; flex-wrap: wrap; overflow-x: visible; row-gap: 4px; padding: 6px; border-radius: 16px;
+    background: var(--t-card); border: 1px solid var(--t-border); box-shadow: 0 4px 18px var(--t-shadow); }
+.stTabs [data-testid="stTab"] { height: 40px; padding: 0 13px; border-radius: 11px; color: var(--t-ink2); font-weight: 600;
+    font-size: 0.88rem; transition: background .15s, color .15s; display: flex; align-items: center; }
+.stTabs [data-testid="stTab"] p { font-weight: 600; font-size: 0.88rem; color: inherit; }
+.stTabs [data-testid="stTab"]:hover { background: var(--t-tint); color: var(--t-strong); }
+.stTabs [data-testid="stTab"][aria-selected="true"] { background: var(--t-tab-sel); color: var(--t-gold-tab);
+    box-shadow: 0 4px 12px var(--t-shadow2); }
+.stTabs [data-testid="stTab"][aria-selected="true"] p { color: var(--t-gold-tab); }
+.stTabs .react-aria-SelectionIndicator { display: none; }
+.stTabs [data-testid="stTabPanel"] { padding-top: 14px; }
+
+/* ---------- hero: maroon banner with gold line-art ---------- */
+.hero { position: relative; overflow: hidden; display: flex; gap: 22px; align-items: center; padding: 20px 24px; border-radius: 20px;
+        background: url("__HERO_ART__") right 0 top 0 / auto 100% no-repeat,
+                    radial-gradient(520px 240px at 82% 0%, rgba(243,223,162,0.30), transparent 62%),
+                    linear-gradient(118deg, #43101A 0%, #7A1F2E 52%, #9A3A2B 100%);
+        border: 1px solid rgba(212,175,55,0.60); min-height: 156px; box-shadow: 0 14px 34px rgba(74,15,26,0.24); }
+.hero > div { position: relative; z-index: 1; }
+.hero svg.watch { width: 122px; height: 122px; flex: 0 0 auto; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.45)); position: relative; z-index: 1; }
+.eyebrow { font-size: 0.72rem; letter-spacing: 0.22em; color: var(--t-gold-l); text-transform: uppercase; font-weight: 700; }
+.hero .eyebrow { color: #F3DFA2; }
+.hero-title { font-family: 'Playfair Display', Georgia, serif; font-size: 2.6rem; line-height: 1.08;
+              color: #FFFFFF; margin: 4px 0 4px 0; font-weight: 700; text-shadow: 0 2px 10px rgba(0,0,0,0.18); }
+.hero-sub { color: rgba(255,246,228,0.90); font-size: 0.98rem; }
 .chips { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font-size: 0.74rem; color: var(--t-gold-c); padding: 3px 10px; border-radius: 999px;
-        border: 1px solid var(--t-gold-bd2); background: rgba(212,175,55,0.06); }
+        border: 1px solid var(--t-gold-bd2); background: var(--t-tint); font-weight: 500; }
+.hero .chip { color: #FFF1CC; border-color: rgba(243,223,162,0.55); background: rgba(255,255,255,0.10); }
+@media (max-width: 640px) {
+  .hero { flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px 18px; background-size: auto 42%, auto, auto; }
+  .hero svg.watch { width: 78px; height: 78px; }
+  .hero-title { font-size: 2rem; }
+}
 
 /* ---------- live quote ---------- */
-.quote { padding: 16px 18px; border-radius: 18px; border: 1px solid var(--t-gold-bd);
-         background: linear-gradient(160deg, var(--t-card-2), var(--t-card-3)); min-height: 150px; box-shadow: 0 6px 24px var(--t-shadow); }
+.quote { position: relative; overflow: hidden; padding: 16px 18px 16px 18px; border-radius: 20px; border: 1px solid var(--t-border);
+         background: var(--t-card); min-height: 156px; box-shadow: 0 10px 28px var(--t-shadow); }
+.quote::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #7A1F2E, #D4AF37); }
 .quote .q-top { display:flex; flex-direction: column; gap: 2px; }
-.quote .q-label { font-size: 0.72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--t-gold-l); font-weight: 600; }
+.quote .q-label { font-size: 0.72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--t-gold-h); font-weight: 700; }
 .quote .q-live { font-size: 0.7rem; color: var(--t-ink2); }
 .quote .q-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; vertical-align: middle;
                 animation: pulse 1.8s ease-in-out infinite; }
 @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
-.quote .q-price { font-size: 2.2rem; font-weight: 700; color: var(--t-strong); margin-top: 4px; font-variant-numeric: tabular-nums; }
-.quote .q-chg { font-size: 0.95rem; font-weight: 600; }
+.quote .q-price { font-size: 2.2rem; font-weight: 800; color: var(--t-strong); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.quote .q-chg { font-size: 0.95rem; font-weight: 700; }
 .quote .q-grid { display: grid; grid-template-columns: 1.35fr 0.85fr 1.2fr; gap: 6px 12px; margin-top: 10px; }
 .quote .q-grid div { font-size: 0.72rem; color: var(--t-muted); }
 .quote .q-grid b { display:block; font-size: 0.86rem; white-space: nowrap; color: var(--t-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .quote .note { color: var(--t-muted); }
 
+/* ---------- tab banners (one illustrated header per tab) ---------- */
+.tab-banner { position: relative; overflow: hidden; display: flex; align-items: center; gap: 16px; padding: 14px 18px; margin: 0 0 16px 0;
+              border-radius: 18px; background: linear-gradient(100deg, var(--t-card) 0%, var(--t-card) 45%, var(--t-tint) 100%);
+              border: 1px solid var(--t-gold-bd3); box-shadow: 0 6px 20px var(--t-shadow); }
+.tab-banner .tb-icon { width: 54px; height: 54px; flex: 0 0 auto; border-radius: 16px; display: grid; place-items: center; color: #FFFFFF;
+              background: linear-gradient(135deg, #7A1F2E 0%, #A8452F 55%, #D4AF37 100%); box-shadow: 0 6px 16px rgba(122,31,46,0.28); }
+.tab-banner .tb-icon svg { width: 28px; height: 28px; }
+.tab-banner .tb-title { font-family: 'Playfair Display', Georgia, serif; font-size: 1.55rem; font-weight: 700; color: var(--t-strong); line-height: 1.15; }
+.tab-banner .tb-sub { color: var(--t-ink2); font-size: .92rem; margin-top: 2px; }
+.tab-banner .tb-art { margin-left: auto; flex: 0 0 auto; height: 64px; }
+.tab-banner .tb-art svg { height: 64px; width: auto; }
+@media (max-width: 760px) { .tab-banner .tb-art { display: none; } .tab-banner .tb-title { font-size: 1.25rem; } }
+
 /* ---------- KPI cards ---------- */
-.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 6px 0 14px 0; }
-.kpi { padding: 14px 16px; border-radius: 14px; background: var(--t-card);
-       border: 1px solid var(--t-border); position: relative; overflow: hidden; box-shadow: 0 2px 10px var(--t-shadow); }
-.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(#D4AF37, #7A5A1C); }
-.kpi .k-label { font-size: 0.7rem; color: var(--t-ink2); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
-.kpi .k-value { font-size: 1.45rem; font-weight: 700; color: var(--t-strong); margin-top: 4px; font-variant-numeric: tabular-nums; }
-.kpi .k-delta { font-size: 0.8rem; font-weight: 600; margin-top: 2px; }
-.kpi .k-delta span, .kpi .k-note { color: var(--t-muted); font-weight: 400; font-size: 0.74rem; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 6px 0 16px 0; }
+.kpi { padding: 15px 15px 13px 15px; border-radius: 16px; background: var(--t-card);
+       border: 1px solid var(--t-border); position: relative; overflow: hidden; box-shadow: 0 6px 18px var(--t-shadow);
+       transition: transform .15s, box-shadow .15s; }
+.kpi:hover { transform: translateY(-2px); box-shadow: 0 10px 24px var(--t-shadow2); }
+.kpi::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, #7A1F2E, #D4AF37); }
+.kpi .k-head { display: flex; align-items: flex-start; gap: 9px; min-height: 44px; }
+.kpi .k-icon { width: 32px; height: 32px; flex: 0 0 auto; border-radius: 10px; display: grid; place-items: center;
+               background: var(--t-icon-bg); color: var(--t-maroon); }
+.kpi .k-icon svg { width: 18px; height: 18px; }
+.kpi .k-label { font-size: 0.64rem; color: var(--t-ink2); text-transform: uppercase; letter-spacing: .045em; font-weight: 700; line-height: 1.35; padding-top: 1px; }
+.kpi .k-value { font-size: 1.38rem; font-weight: 800; color: var(--t-strong); margin-top: 8px; font-variant-numeric: tabular-nums;
+                white-space: nowrap; letter-spacing: -.01em; }
+.kpi .k-unit { font-size: .72em; font-weight: 700; color: var(--t-ink2); margin-left: 3px; }
+.kpi .k-delta { font-size: 0.78rem; font-weight: 700; margin-top: 6px; }
+.kpi .k-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; }
+.kpi .k-chip.up { color: var(--t-ok); background: var(--t-up-bg); }
+.kpi .k-chip.down { color: var(--t-warn); background: var(--t-down-bg); }
+.kpi .k-delta span.k-vs, .kpi .k-note { color: var(--t-muted); font-weight: 500; font-size: 0.73rem; }
+.kpi .k-note { margin-top: 5px; line-height: 1.4; }
 
 /* ---------- generic cards ---------- */
-.card { padding: 16px 18px; border-radius: 14px; background: var(--t-card);
-        border: 1px solid var(--t-border); height: 100%; box-shadow: 0 2px 10px var(--t-shadow); }
-.card h4 { margin: 0 0 6px 0; color: var(--t-gold-h); font-size: 1.25rem; }
-.card p, .card li { color: var(--t-body); font-size: 0.9rem; line-height: 1.55; }
+.card { padding: 16px 18px; border-radius: 16px; background: var(--t-card);
+        border: 1px solid var(--t-border); height: 100%; box-shadow: 0 6px 18px var(--t-shadow); margin-bottom: 8px; }
+.card h4 { margin: 0 0 6px 0; color: var(--t-gold-h); font-size: 1.22rem; font-weight: 700; }
+.card p, .card li { color: var(--t-body); font-size: 0.9rem; line-height: 1.6; }
 .fact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
-.fact { padding: 10px 12px; border-radius: 10px; background: rgba(212,175,55,0.05); border: 1px solid var(--t-gold-bd3); }
-.fact .f-l { font-size: 0.7rem; color: var(--t-soft); text-transform: uppercase; letter-spacing: .08em; }
-.fact .f-v { font-size: 0.98rem; color: var(--t-fact); font-weight: 600; margin-top: 2px; }
+.fact { padding: 10px 12px; border-radius: 12px; background: var(--t-tint); border: 1px solid var(--t-gold-bd3); }
+.fact .f-l { font-size: 0.68rem; color: var(--t-soft); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.fact .f-v { font-size: 0.98rem; color: var(--t-fact); font-weight: 700; margin-top: 2px; }
 
-.verdict { padding: 16px 20px; border-radius: 14px; margin: 4px 0 12px 0;
-           background: linear-gradient(90deg, rgba(12,163,12,0.12), rgba(12,163,12,0.02));
-           border: 1px solid rgba(12,163,12,0.35); }
-.verdict.warn { background: linear-gradient(90deg, rgba(250,178,25,0.12), rgba(250,178,25,0.02)); border-color: rgba(250,178,25,0.35); }
-.verdict.bad  { background: linear-gradient(90deg, rgba(208,59,59,0.14), rgba(208,59,59,0.02)); border-color: rgba(208,59,59,0.38); }
-.verdict .v-title { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.45rem; color: var(--t-strong); font-weight: 600; }
-.verdict .v-body { color: var(--t-body2); font-size: 0.92rem; line-height: 1.6; margin-top: 4px; }
+.verdict { padding: 16px 20px 16px 22px; border-radius: 16px; margin: 4px 0 14px 0; position: relative; overflow: hidden;
+           background: linear-gradient(90deg, rgba(26,143,60,0.10), var(--t-card) 70%);
+           border: 1px solid rgba(26,143,60,0.35); box-shadow: 0 6px 18px var(--t-shadow); }
+.verdict::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: #1A8F3C; }
+.verdict.warn { background: linear-gradient(90deg, rgba(232,160,19,0.12), var(--t-card) 70%); border-color: rgba(232,160,19,0.40); }
+.verdict.warn::before { background: #E09A12; }
+.verdict.bad  { background: linear-gradient(90deg, rgba(204,51,51,0.12), var(--t-card) 70%); border-color: rgba(204,51,51,0.40); }
+.verdict.bad::before { background: #CC3333; }
+.verdict .v-title { font-family: 'Playfair Display', Georgia, serif; font-size: 1.32rem; color: var(--t-strong); font-weight: 700; }
+.verdict .v-body { color: var(--t-body2); font-size: 0.93rem; line-height: 1.62; margin-top: 4px; }
 
-.section-title { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.6rem; color: var(--t-gold-h);
-                 margin: 18px 0 2px 0; font-weight: 600; }
-.section-sub { color: var(--t-soft2); font-size: 0.86rem; margin-bottom: 6px; }
+.section-title { display: flex; align-items: center; gap: 10px; font-family: 'Playfair Display', Georgia, serif; font-size: 1.45rem;
+                 color: var(--t-gold-h); margin: 22px 0 2px 0; font-weight: 700; }
+.section-title::before { content: ""; width: 11px; height: 11px; flex: 0 0 auto; transform: rotate(45deg); border-radius: 2px;
+                         background: linear-gradient(135deg, #F1D98C, #B8862B); box-shadow: 0 0 0 3px rgba(212,175,55,0.18); }
+.section-title::after { content: ""; flex: 1 1 auto; height: 1px; margin-left: 6px; background: linear-gradient(90deg, var(--t-gold-bd2), transparent 70%); }
+.section-sub { color: var(--t-soft2); font-size: 0.86rem; margin: 0 0 8px 21px; }
 .note { color: var(--t-muted); font-size: 0.78rem; line-height: 1.5; }
 
-.timeline { border-left: 2px solid rgba(212,175,55,0.35); margin: 8px 0 0 8px; padding-left: 18px; }
+.timeline { border-left: 2px solid var(--t-gold-bd); margin: 8px 0 0 8px; padding-left: 18px; }
 .tl-item { position: relative; margin-bottom: 14px; }
 .tl-item::before { content: ""; position: absolute; left: -25px; top: 5px; width: 10px; height: 10px; border-radius: 50%;
-                   background: var(--t-accent); box-shadow: 0 0 0 3px rgba(212,175,55,0.18); }
-.tl-year { color: var(--t-accent); font-weight: 700; font-size: 0.82rem; letter-spacing: .06em; }
+                   background: var(--t-maroon); box-shadow: 0 0 0 3px rgba(212,175,55,0.30); }
+.tl-year { color: var(--t-gold-h); font-weight: 800; font-size: 0.82rem; letter-spacing: .06em; }
 .tl-text { color: var(--t-body); font-size: 0.88rem; }
 
 .score-row { display: grid; grid-template-columns: 28px 1.4fr 0.8fr 2.2fr; gap: 10px; align-items: center;
              padding: 10px 12px; border-bottom: 1px solid var(--t-line); }
+.score-row:hover { background: var(--t-tint); }
 .score-row .s-name { color: var(--t-ink); font-weight: 600; font-size: 0.9rem; }
-.score-row .s-val { color: var(--t-strong); font-weight: 700; font-variant-numeric: tabular-nums; }
+.score-row .s-val { color: var(--t-strong); font-weight: 800; font-variant-numeric: tabular-nums; }
 .score-row .s-why { color: var(--t-soft); font-size: 0.82rem; }
 
 .brand-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
-.brand { padding: 14px 16px; border-radius: 14px; background: var(--t-card); border: 1px solid var(--t-border); box-shadow: 0 2px 10px var(--t-shadow); }
+.brand { padding: 14px 16px; border-radius: 16px; background: var(--t-card); border: 1px solid var(--t-border); box-shadow: 0 6px 18px var(--t-shadow); }
 .brand .b-head { display:flex; align-items:center; gap: 8px; font-weight: 700; color: var(--t-fact); }
 .brand .b-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .brand .b-names { color: var(--t-body); font-size: 0.86rem; margin-top: 6px; line-height: 1.5; }
 
+/* ---------- Streamlit parts: charts, tables, expanders and buttons sit on white cards ---------- */
+/* each chart sits on a white card (the card is the chart's container, so Plotly keeps its full width) */
+[data-testid="stElementContainer"]:has(> [data-testid="stFullScreenFrame"] > [data-testid="stPlotlyChart"]) { background: var(--t-card); border: 1px solid var(--t-border);
+    border-radius: 16px; padding: 8px 10px 4px 10px; box-shadow: 0 6px 18px var(--t-shadow); }
+[data-testid="stDataFrame"] { border-radius: 12px; box-shadow: 0 4px 14px var(--t-shadow); }
+[data-testid="stExpander"] details { background: var(--t-card); border-radius: 14px; border-color: var(--t-border); box-shadow: 0 4px 14px var(--t-shadow); }
+[data-testid="stExpander"] summary p { font-weight: 600; }
 div[data-testid="stDownloadButton"] button, div[data-testid="stButton"] button {
-    border: 1px solid rgba(212,175,55,0.45); background: rgba(212,175,55,0.08); color: var(--t-gold-h);
-}
+    border: 1px solid var(--t-gold-bd2); background: var(--t-card); color: var(--t-gold-h); font-weight: 600;
+    box-shadow: 0 2px 8px var(--t-shadow); }
+div[data-testid="stDownloadButton"] button:hover, div[data-testid="stButton"] button:hover {
+    border-color: var(--t-maroon); color: var(--t-maroon); background: var(--t-tint); }
+[data-testid="stAlert"] { border-radius: 14px; }
 footer { visibility: hidden; }
-.theme-hint { font-size: 0.78rem; color: var(--t-ink2); padding: 8px 10px; border-radius: 10px;
-              border: 1px dashed var(--t-gold-bd2); background: rgba(212,175,55,0.05); margin: 2px 0 10px 0; line-height: 1.45; }
+.theme-hint { font-size: 0.76rem; color: var(--t-ink2); padding: 7px 10px; border-radius: 10px;
+              border: 1px dashed var(--t-gold-bd2); background: var(--t-tint); margin: 2px 0 10px 0; line-height: 1.45; }
 .side-src { font-size: 0.78rem; color: var(--t-soft2); line-height: 1.55; }
-.side-src b { color: var(--t-gold-c); }
+.side-src b { color: var(--t-gold-h); }
 
-/* ---------- added: 12 tabs wrap onto a second line instead of hiding behind a scroll arrow ---------- */
-.stTabs [role="tablist"] { flex-wrap: wrap; overflow-x: visible; row-gap: 2px; }
-
-/* ---------- added: red-flag badges, summary, source register ---------- */
-/* ---------- status badges ---------- */
+/* ---------- status badges, red flags, summary, source register ---------- */
 .badge { display:inline-block; padding: 2px 9px; border-radius: 999px; font-size: .72rem; font-weight: 700;
          letter-spacing: .02em; border: 1px solid; white-space: nowrap; }
-.badge.ok   { color: var(--t-ok); border-color: rgba(12,163,12,.5);  background: rgba(12,163,12,.10); }
-.badge.chk  { color: var(--t-chk); border-color: rgba(250,178,25,.5); background: rgba(250,178,25,.10); }
-.badge.warn { color: var(--t-warn); border-color: rgba(208,59,59,.55); background: rgba(208,59,59,.12); }
+.badge.ok   { color: var(--t-ok); border-color: rgba(26,143,60,.45);  background: var(--t-up-bg); }
+.badge.chk  { color: var(--t-chk); border-color: rgba(232,160,19,.55); background: light-dark(#FFF3D6, rgba(250,178,25,.10)); }
+.badge.warn { color: var(--t-warn); border-color: rgba(204,51,51,.50); background: var(--t-down-bg); }
 .badge.na   { color: var(--t-na); border-color: var(--t-border); background: var(--t-card-3); }
-.flag-card { padding: 14px 16px; border-radius: 14px; background: var(--t-card);
-             border: 1px solid var(--t-border); height: 100%; box-shadow: 0 2px 10px var(--t-shadow); }
-.flag-card .f-t { font-size: .72rem; color: var(--t-ink2); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
-.flag-card .f-v { font-size: 1.45rem; font-weight: 700; color: var(--t-strong); margin: 4px 0 6px 0; font-variant-numeric: tabular-nums; }
+.flag-card { padding: 14px 16px; border-radius: 16px; background: var(--t-card); position: relative; overflow: hidden;
+             border: 1px solid var(--t-border); height: 100%; box-shadow: 0 6px 18px var(--t-shadow); }
+.flag-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, #7A1F2E, #D4AF37); }
+.flag-card .f-t { font-size: .7rem; color: var(--t-ink2); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+.flag-card .f-v { font-size: 1.45rem; font-weight: 800; color: var(--t-strong); margin: 4px 0 6px 0; font-variant-numeric: tabular-nums; }
 .flag-card .f-n { font-size: .8rem; color: var(--t-soft); line-height: 1.45; margin-top: 6px; }
-.disclaimer { padding: 12px 16px; border-radius: 12px; border: 1px dashed rgba(250,178,25,.45);
-              background: rgba(250,178,25,.05); color: var(--t-gold-c); font-size: .88rem; line-height: 1.55; margin: 4px 0 12px 0; }
+.disclaimer { padding: 12px 16px; border-radius: 14px; border: 1px dashed rgba(232,160,19,.55);
+              background: light-dark(#FFF8E6, rgba(250,178,25,.05)); color: var(--t-gold-c); font-size: .88rem; line-height: 1.55; margin: 4px 0 12px 0; }
 .signal-row { display: grid; grid-template-columns: 1.1fr 0.9fr 2.6fr; gap: 12px; align-items: center;
               padding: 11px 14px; border-bottom: 1px solid var(--t-line); }
+.signal-row:hover { background: var(--t-tint); }
 .signal-row .s-name { color: var(--t-ink); font-weight: 600; font-size: .92rem; }
 .signal-row .s-why { color: var(--t-soft); font-size: .84rem; line-height: 1.45; }
-.final-view { padding: 18px 22px; border-radius: 16px; border: 1px solid rgba(212,175,55,0.35);
-              background: linear-gradient(135deg, rgba(212,175,55,0.10), var(--t-card-3) 60%), var(--t-card-3); }
-.final-view h3 { margin: 0 0 6px 0; color: var(--t-strong); font-size: 1.6rem; }
+.final-view { padding: 18px 22px; border-radius: 18px; border: 1px solid var(--t-gold-bd); position: relative; overflow: hidden;
+              background: linear-gradient(120deg, var(--t-tint), var(--t-card) 60%); box-shadow: 0 8px 22px var(--t-shadow); }
+.final-view::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: linear-gradient(#7A1F2E, #D4AF37); }
+.final-view h3 { margin: 0 0 6px 0; color: var(--t-strong); font-size: 1.5rem; }
 .final-view p, .final-view li { color: var(--t-body2); font-size: .93rem; line-height: 1.62; }
-.reg-wrap { overflow-x: auto; border: 1px solid var(--t-border); border-radius: 12px; background: var(--t-card-3); }
+.reg-wrap { overflow-x: auto; border: 1px solid var(--t-border); border-radius: 14px; background: var(--t-card); box-shadow: 0 6px 18px var(--t-shadow); }
 table.reg { width: 100%; border-collapse: collapse; font-size: .82rem; }
-table.reg th { text-align: left; color: var(--t-gold-l); font-weight: 600; padding: 9px 10px; background: rgba(212,175,55,0.06);
-               border-bottom: 1px solid rgba(212,175,55,0.2); white-space: nowrap; }
+table.reg th { text-align: left; color: var(--t-gold-h); font-weight: 700; padding: 10px 10px; background: var(--t-tint);
+               border-bottom: 1px solid var(--t-gold-bd3); white-space: nowrap; }
 table.reg td { color: var(--t-body2); padding: 8px 10px; border-bottom: 1px solid var(--t-line); vertical-align: top; line-height: 1.45; }
+table.reg tr:hover td { background: var(--t-tint); }
 table.reg td .reg-sub { color: var(--t-soft2); font-size: .76rem; margin-top: 2px; }
-table.reg a { color: var(--t-gold-h); text-decoration: none; white-space: nowrap; }
+table.reg a { color: var(--t-gold-h); text-decoration: none; white-space: nowrap; font-weight: 600; }
 </style>
 """
-CSS = CSS.replace("__BACKDROP_WATCH__", backdrop_watch_uri())
+CSS = (CSS.replace("__BACKDROP_WATCH__", backdrop_watch_uri()).replace("__HERO_ART__", svg_uri(hero_art_svg()))
+       .replace("__LATTICE__", svg_uri(lattice_svg())))
 st.markdown(CSS, unsafe_allow_html=True)
 st.markdown(showcase.CSS, unsafe_allow_html=True)
 
@@ -594,7 +842,7 @@ def style_fig(fig, title=None, height=380, ysuffix="", yprefix="", yfmt=None,
               legend=True, hovermode="x unified"):
     fig.update_layout(
         title=dict(text=title, x=0, xanchor="left", y=0.98, yanchor="top",
-                   font=dict(family="Cormorant Garamond, Georgia, serif", size=21, color=INK)) if title else None,
+                   font=dict(family="Playfair Display, Georgia, serif", size=19, color=INK)) if title else None,
         height=height,
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         font=dict(family="Inter, system-ui, sans-serif", size=12.5, color=INK2),
@@ -640,11 +888,15 @@ def kpi(label, value, delta=None, good_when_up=True, note=None) -> str:
     if delta is not None and not (isinstance(delta, float) and math.isnan(delta)):
         up = delta >= 0
         good = up if good_when_up else not up
-        color = GOOD if good else BAD
         arrow = "▲" if up else "▼"
-        d = f'<div class="k-delta" style="color:{color}">{arrow} {abs(delta):.1f}% <span>vs last year</span></div>'
+        d = (f'<div class="k-delta"><span class="k-chip {"up" if good else "down"}">{arrow} {abs(delta):.1f}%</span> '
+             f'<span class="k-vs">vs last year</span></div>')
     n = f'<div class="k-note">{note}</div>' if note else ""
-    return f'<div class="kpi"><div class="k-label">{label}</div><div class="k-value">{value}</div>{d}{n}</div>'
+    v = str(value)
+    if v.endswith(" cr"):
+        v = f'{v[:-3]}<span class="k-unit">cr</span>'
+    return (f'<div class="kpi"><div class="k-head"><span class="k-icon">{svg_icon(icon_for(label))}</span>'
+            f'<div class="k-label">{label}</div></div><div class="k-value">{v}</div>{d}{n}</div>')
 
 
 def kpi_row(cards):
@@ -709,9 +961,9 @@ def watch_svg() -> str:
 
 # ---------------- Sidebar (filters) ----------------
 with st.sidebar:
+    st.markdown(f'<div class="side-brand">{mini_watch_svg()}<div><div class="sb-name">TITAN</div>'
+                f'<div class="sb-sub">Financial Insights<br>{YEARS[0]} – {YEARS[-1]} · ₹ crore</div></div></div>', unsafe_allow_html=True)
     st.markdown("## ⌚ Dashboard controls")
-    st.markdown('<div class="theme-hint">🌗 <b>Light or dark?</b> Open the <b>⋮</b> menu (top right) → '
-                '<b>Settings</b> → pick <b>Light</b>, <b>Dark</b> or <b>System</b>.</div>', unsafe_allow_html=True)
     yr_from, yr_to = st.select_slider(
         "Financial years to analyse",
         options=YEARS, value=(YEARS[0], YEARS[-1]),
@@ -1631,6 +1883,7 @@ cum_cfo, cum_pat = M["cfo"].sum(), M["pat"].sum()
 # TAB 1: OVERVIEW
 # =====================================================================
 with tab_over:
+    tab_banner("building", "Company at a glance", "Who Titan is, how big it has grown, and whether it makes money.", "bars")
     # ---- Verdict: is Titan profitable? ----
     if not loss_years:
         v_cls, v_icon = "", "✅"
@@ -1709,7 +1962,8 @@ with tab_over:
                                xanchor="left", xshift=8, font=dict(color=INK2, size=11))
         fig.add_hline(y=100, line=dict(color="rgba(140,128,110,0.40)", width=1))
         style_fig(fig, f"Growth since {FIRST} (indexed, {FIRST} = 100)", height=360)
-        fig.update_layout(margin=dict(r=90))
+        fig.update_layout(margin=dict(r=90), legend=dict(y=-0.13))
+        fig.update_xaxes(tickangle=0, tickfont=dict(size=10.5))   # flat year labels, so they never run into the legend
         show_chart(fig, "ov_index")
     with c2:
         latest_col = SHARE.columns[-1]
@@ -1745,6 +1999,7 @@ with tab_over:
 # TAB: SUMMARY (added) - cockpit view, code in summary_tab() above
 # =====================================================================
 with tab_sum:
+    tab_banner("compass", "Summary cockpit", "The whole ten-year story on one screen, with a signal for each page.", "dials")
     summary_tab()
 
 
@@ -1936,6 +2191,7 @@ with tab_why:
 # TAB 2: SHARE PRICE (LIVE)
 # =====================================================================
 with tab_stock:
+    tab_banner("chart", "Share price", "Live NSE price, returns, valuation and what an investment would be worth today.", "candles")
     with st.spinner("Fetching Titan share prices from Yahoo Finance…"):
         px_df, px_status, px_msg = load_price_history(NSE_SYMBOL)
 
@@ -2129,6 +2385,7 @@ with tab_stock:
 # TAB 3: PROFIT & LOSS
 # =====================================================================
 with tab_pl:
+    tab_banner("rupee", "Profit & loss", "Ten years of revenue, margins and profit, straight from the annual reports.", "bars")
     kpi_row([
         kpi(f"{REV_LABEL} · {LAST}", crore(M.loc[LAST, "rev_base"]), yoy("rev_base"),
             note=f"{pct(rev_cagr)} a year since {FIRST}"),
@@ -2227,6 +2484,7 @@ with tab_pl:
 # TAB 4: SEGMENTS
 # =====================================================================
 with tab_seg:
+    tab_banner("diamond", "Segments", "Jewellery, watches, eyecare and the rest: how much each business sells and earns.", "ring")
     rev_seg = seg_table("revenue").loc[SEL]
     ebit_seg = seg_table("ebit", fold_corporate=False).loc[SEL]
     seg_names = list(SEGMENT_COLORS.keys())
@@ -2323,6 +2581,7 @@ with tab_seg:
 # TAB 5: BALANCE SHEET & CASH FLOW
 # =====================================================================
 with tab_bs:
+    tab_banner("bank", "Balance sheet & cash flow", "What Titan owns, how it is funded, and where the cash went.", "scale")
     kpi_row([
         kpi(f"Shareholders' equity · {LAST}", crore(M.loc[LAST, "total_equity"]), yoy("total_equity"),
             note=f"Book value ₹{M.loc[LAST, 'bvps']:.0f} per share"),
@@ -2410,6 +2669,7 @@ with tab_bs:
 # TAB 6: RATIOS & HEALTH CHECK
 # =====================================================================
 with tab_ratio:
+    tab_banner("heart", "Health check", "Key ratios with simple pass / watch / fail tests.", "gauge")
     # ---------- health check scorecard ----------
     section("Financial health check", f"Simple pass / watch / fail tests on {FIRST}–{LAST} (rules of thumb, not investment advice)")
 
@@ -2533,6 +2793,7 @@ with tab_ratio:
 # TAB: RED FLAGS (added) - code in flags_tab() above, maths in redflags.py
 # =====================================================================
 with tab_flags:
+    tab_banner("flag", "Red flag check", "Warning signs to check — not proof of wrongdoing.", "flags")
     flags_tab()
 
 
@@ -2795,6 +3056,7 @@ with tab_fc:
 # TAB 7: DATA & SOURCES
 # =====================================================================
 with tab_data:
+    tab_banner("database", "Data & sources", "Every number, the page it came from, and the automatic checks.", "grid")
     section("Raw data from the annual reports", "Consolidated figures in ₹ crore unless stated · edit the CSV files in the data/ folder to change them")
     raw = pd.read_csv(DATA_DIR / "titan_financials.csv")
     for stmt in ["Profit & Loss", "Balance Sheet", "Cash Flow"]:
